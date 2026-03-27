@@ -1,17 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../../providers/dashboard_provider.dart';
 
 class StepsCard extends ConsumerWidget {
   const StepsCard({super.key});
 
+  static final NumberFormat _stepsFormat = NumberFormat.decimalPattern();
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(dashboardProvider);
     return MetricCard(
       title: 'Steps',
-      value: state.currentSteps.toString(),
+      value: _stepsFormat.format(state.currentSteps),
       accent: const Color(0xFF0F766E),
       icon: Icons.directions_walk,
     );
@@ -70,6 +73,8 @@ class MetricCard extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),

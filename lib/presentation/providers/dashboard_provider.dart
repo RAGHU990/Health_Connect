@@ -54,7 +54,7 @@ class DashboardNotifier extends StateNotifier<DashboardState> {
       heartRate = _applyMovingAverage(heartRate, window: 5);
     }
 
-    final int currentSteps = _currentStepTotal(rawStepPoints);
+    final int currentSteps = _currentStepTotal(normalizedStepPoints);
     final int currentHeartRate =
         rawHeartRatePoints.isEmpty ? 0 : rawHeartRatePoints.last.y.round();
     final Iterable<double> hrValues = heartRate.isEmpty
@@ -111,7 +111,11 @@ class DashboardNotifier extends StateNotifier<DashboardState> {
 
     final List<ChartPoint> normalized = <ChartPoint>[];
     for (int i = 0; i < points.length; i++) {
-      final double previous = i == 0 ? 0 : points[i - 1].y;
+      if (i == 0) {
+        normalized.add(ChartPoint(points[i].x, 0));
+        continue;
+      }
+      final double previous = points[i - 1].y;
       normalized.add(ChartPoint(points[i].x, max(0, points[i].y - previous)));
     }
     return normalized;
@@ -121,10 +125,6 @@ class DashboardNotifier extends StateNotifier<DashboardState> {
     if (points.isEmpty) {
       return 0;
     }
-    if (_looksCumulative(points)) {
-      return points.last.y.round();
-    }
-
     double total = 0;
     for (final ChartPoint point in points) {
       total += max(0, point.y);

@@ -13,18 +13,18 @@ class PerformanceHUD extends ConsumerWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: const Color(0xFF17342F).withValues(alpha: 0.92),
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(color: const Color(0xFF315D56)),
           boxShadow: const <BoxShadow>[
             BoxShadow(
               color: Color(0x220F172A),
-              blurRadius: 16,
-              offset: Offset(0, 10),
+              blurRadius: 14,
+              offset: Offset(0, 8),
             ),
           ],
         ),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: <Widget>[
@@ -33,9 +33,10 @@ class PerformanceHUD extends ConsumerWidget {
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: const Color(0xFFBFD7CF),
                       fontWeight: FontWeight.w700,
+                      fontSize: 11,
                     ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 2),
               _HudRow(
                 key: const Key('hud_fps'),
                 label: 'FPS',
@@ -81,8 +82,8 @@ class _HudRow extends StatelessWidget {
       child: Text(
         '$label: $value',
         style: TextStyle(
-          color: good ? Colors.greenAccent : Colors.redAccent,
-          fontSize: 11,
+          color: good ? const Color(0xFF82F5C4) : const Color(0xFFFF8F87),
+          fontSize: 10.5,
           fontFamily: 'monospace',
           fontWeight: FontWeight.w600,
         ),
