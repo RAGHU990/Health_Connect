@@ -11,7 +11,8 @@ class PermissionsScreen extends StatefulWidget {
   State<PermissionsScreen> createState() => _PermissionsScreenState();
 }
 
-class _PermissionsScreenState extends State<PermissionsScreen> {
+class _PermissionsScreenState extends State<PermissionsScreen>
+    with WidgetsBindingObserver {
   final Health _health = Health();
 
   static const List<HealthDataType> _types = <HealthDataType>[
@@ -32,13 +33,27 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _configure();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _configure();
+    }
   }
 
   Future<void> _configure() async {
     await _health.configure();
     await _checkHealthConnectAvailability();
-    if (_sdkStatus != HealthConnectSdkStatus.sdkAvailable) {
+    if (_hasBlockingSdkIssue) {
       return;
     }
     await _checkCurrentPermissions();
@@ -61,7 +76,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
       _statusMessage = switch (status) {
         HealthConnectSdkStatus.sdkAvailable => null,
         HealthConnectSdkStatus.sdkUnavailable =>
-          'Health Connect is not installed or not supported on this device.',
+          'Health Connect is not installed or not supported on this device yet.',
         HealthConnectSdkStatus.sdkUnavailableProviderUpdateRequired =>
           'Health Connect needs to be installed or updated before permissions can be requested.',
       };
@@ -81,10 +96,11 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
       setState(() {
         _sdkStatus ??= HealthConnectSdkStatus.sdkUnavailable;
         _statusMessage =
-            'Health Connect is not available on this device yet. Install or update it and retry.';
+            'Health Connect is not available on this device yet. Install or update it and try again.';
       });
       return;
     }
+
     if (!mounted) {
       return;
     }
@@ -100,10 +116,8 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
   Future<void> _requestPermissions() async {
     setState(() => _isLoading = true);
     try {
-      if (_sdkStatus != null &&
-          _sdkStatus != HealthConnectSdkStatus.sdkAvailable) {
+      if (_hasBlockingSdkIssue) {
         await _health.installHealthConnect();
-        await _checkHealthConnectAvailability();
         if (!mounted) {
           return;
         }
@@ -167,64 +181,103 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
     Navigator.of(context).pushReplacementNamed('/dashboard');
   }
 
+  bool get _hasBlockingSdkIssue =>
+      Platform.isAndroid &&
+      _sdkStatus != null &&
+      _sdkStatus != HealthConnectSdkStatus.sdkAvailable;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Health Permissions')),
-      body: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text(
-              'Grant Health Connect access to steps and heart rate so the app can keep the dashboard live.',
-              style: Theme.of(context).textTheme.bodyLarge,
-            ),
-            const SizedBox(height: 24),
-            _PermissionTile(label: 'Steps', granted: _stepsGranted),
-            const SizedBox(height: 12),
-            _PermissionTile(label: 'Heart Rate', granted: _heartRateGranted),
-            if (_statusMessage != null) ...<Widget>[
-              const SizedBox(height: 16),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFF7ED),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFF59E0B)),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Text(
-                    _statusMessage!,
-                    style: Theme.of(context).textTheme.bodyMedium,
-                  ),
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints constraints) {
+            return SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      'Grant Health Connect access to steps and heart rate so the app can keep the dashboard live.',
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                            height: 1.45,
+                          ),
+                    ),
+                    const SizedBox(height: 24),
+                    _PermissionTile(
+                      label: 'Steps',
+                      granted: _stepsGranted,
+                      blockedBySdk: _hasBlockingSdkIssue,
+                    ),
+                    const SizedBox(height: 12),
+                    _PermissionTile(
+                      label: 'Heart Rate',
+                      granted: _heartRateGranted,
+                      blockedBySdk: _hasBlockingSdkIssue,
+                    ),
+                    if (_statusMessage != null) ...<Widget>[
+                      const SizedBox(height: 16),
+                      _StatusCard(
+                        title: _hasBlockingSdkIssue
+                            ? 'Health Connect Required'
+                            : 'Permission Status',
+                        message: _statusMessage!,
+                      ),
+                    ],
+                    const SizedBox(height: 24),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        onPressed: _isLoading ? null : _requestPermissions,
+                        child: _isLoading
+                            ? const SizedBox.square(
+                                dimension: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : Text(_primaryButtonLabel),
+                      ),
+                    ),
+                    if (_hasBlockingSdkIssue) ...<Widget>[
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton(
+                          onPressed: _isLoading ? null : _configure,
+                          child: const Text('Check Again'),
+                        ),
+                      ),
+                    ],
+                    if (kDebugMode) ...<Widget>[
+                      const SizedBox(height: 12),
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: const Color(0xFFD8E5E2)),
+                        ),
+                        child: ListTile(
+                          leading: const Icon(Icons.bug_report_outlined),
+                          title: const Text('Continue in Debug'),
+                          subtitle: const Text(
+                            'Open the dashboard without Health Connect for local UI testing.',
+                          ),
+                          trailing: TextButton(
+                            onPressed: _navigateToDashboard,
+                            child: const Text('Open'),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
-            ],
-            const Spacer(),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: _isLoading ? null : _requestPermissions,
-                child: _isLoading
-                    ? const SizedBox.square(
-                        dimension: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Text(_primaryButtonLabel),
-              ),
-            ),
-            if (kDebugMode) ...<Widget>[
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton(
-                  onPressed: _navigateToDashboard,
-                  child: const Text('Continue in Debug'),
-                ),
-              ),
-            ],
-          ],
+            );
+          },
         ),
       ),
     );
@@ -234,20 +287,43 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
     return switch (_sdkStatus) {
       HealthConnectSdkStatus.sdkUnavailable => 'Install Health Connect',
       HealthConnectSdkStatus.sdkUnavailableProviderUpdateRequired =>
-        'Update Health Connect',
+        'Install or Update Health Connect',
       _ => 'Request Permissions',
     };
   }
 }
 
 class _PermissionTile extends StatelessWidget {
-  const _PermissionTile({required this.label, required this.granted});
+  const _PermissionTile({
+    required this.label,
+    required this.granted,
+    required this.blockedBySdk,
+  });
 
   final String label;
   final bool granted;
+  final bool blockedBySdk;
 
   @override
   Widget build(BuildContext context) {
+    final IconData icon;
+    final Color iconColor;
+    final String subtitle;
+
+    if (granted) {
+      icon = Icons.check_circle;
+      iconColor = const Color(0xFF0F766E);
+      subtitle = 'Granted';
+    } else if (blockedBySdk) {
+      icon = Icons.health_and_safety_outlined;
+      iconColor = const Color(0xFFD97706);
+      subtitle = 'Unavailable until Health Connect is ready';
+    } else {
+      icon = Icons.hourglass_empty_rounded;
+      iconColor = const Color(0xFF6B7280);
+      subtitle = 'Awaiting access';
+    }
+
     return DecoratedBox(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -255,12 +331,64 @@ class _PermissionTile extends StatelessWidget {
         border: Border.all(color: const Color(0xFFD8E5E2)),
       ),
       child: ListTile(
-        leading: Icon(
-          granted ? Icons.check_circle : Icons.cancel_outlined,
-          color: granted ? const Color(0xFF0F766E) : const Color(0xFFB91C1C),
-        ),
+        leading: Icon(icon, color: iconColor),
         title: Text(label),
-        subtitle: Text(granted ? 'Granted' : 'Awaiting access'),
+        subtitle: Text(subtitle),
+      ),
+    );
+  }
+}
+
+class _StatusCard extends StatelessWidget {
+  const _StatusCard({
+    required this.title,
+    required this.message,
+  });
+
+  final String title;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF7ED),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFF59E0B)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            const Padding(
+              padding: EdgeInsets.only(top: 2),
+              child: Icon(
+                Icons.info_outline,
+                color: Color(0xFFD97706),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    title,
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    message,
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
