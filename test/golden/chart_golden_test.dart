@@ -20,6 +20,11 @@ void main() {
             painter: HrChartPainter(
               points: points,
               tooltipPoint: null,
+              fillShader: const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: <Color>[Color(0x26B01030), Color(0x05FF9CAA)],
+              ).createShader(const Rect.fromLTWH(0, 0, 360, 180)),
             ),
           ),
         ),

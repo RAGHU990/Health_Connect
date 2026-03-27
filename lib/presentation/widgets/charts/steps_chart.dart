@@ -25,11 +25,17 @@ class _StepsChartState extends ConsumerState<StepsChart> {
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
         const double height = 180;
+        final Size chartSize = Size(constraints.maxWidth, height);
         final List<Offset> offsets = _mapToOffsets(
           state.stepPoints,
-          Size(constraints.maxWidth, height),
+          chartSize,
         );
         final bool hasData = offsets.isNotEmpty;
+        final Shader fillShader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: <Color>[Color(0x26006A6A), Color(0x046FD7D6)],
+        ).createShader(Offset.zero & chartSize);
 
         return GestureDetector(
           onTapUp: hasData
@@ -64,6 +70,7 @@ class _StepsChartState extends ConsumerState<StepsChart> {
                           painter: StepsChartPainter(
                             points: offsets,
                             highlight: _highlight,
+                            fillShader: fillShader,
                           ),
                         )
                       : const _EmptyChartState(

@@ -33,6 +33,11 @@ class _HeartRateChartState extends ConsumerState<HeartRateChart> {
         final Size size = Size(constraints.maxWidth, height);
         final List<Offset> points = _mapToOffsets(state.heartRatePoints, size);
         final bool hasData = points.isNotEmpty;
+        final Shader fillShader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: <Color>[Color(0x26B01030), Color(0x05FF9CAA)],
+        ).createShader(Offset.zero & size);
 
         return GestureDetector(
           onScaleStart: hasData
@@ -92,6 +97,7 @@ class _HeartRateChartState extends ConsumerState<HeartRateChart> {
                             painter: HrChartPainter(
                               points: points,
                               tooltipPoint: _tooltip,
+                              fillShader: fillShader,
                             ),
                           ),
                         ),

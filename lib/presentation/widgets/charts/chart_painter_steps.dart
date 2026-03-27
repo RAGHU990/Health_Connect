@@ -4,10 +4,12 @@ class StepsChartPainter extends CustomPainter {
   StepsChartPainter({
     required this.points,
     required this.highlight,
+    required this.fillShader,
   });
 
   final List<Offset> points;
   final Offset? highlight;
+  final Shader fillShader;
 
   final Paint _linePaint = Paint()
     ..color = const Color(0xFF006A6A)
@@ -43,11 +45,7 @@ class StepsChartPainter extends CustomPainter {
 
     _buildSmoothPath(_linePath);
 
-    _fillPaint.shader = const LinearGradient(
-      begin: Alignment.topCenter,
-      end: Alignment.bottomCenter,
-      colors: <Color>[Color(0x26006A6A), Color(0x046FD7D6)],
-    ).createShader(Offset.zero & size);
+    _fillPaint.shader = fillShader;
 
     _fillPath
       ..reset()
@@ -89,6 +87,8 @@ class StepsChartPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant StepsChartPainter oldDelegate) {
-    return oldDelegate.points != points || oldDelegate.highlight != highlight;
+    return oldDelegate.points != points ||
+        oldDelegate.highlight != highlight ||
+        oldDelegate.fillShader != fillShader;
   }
 }

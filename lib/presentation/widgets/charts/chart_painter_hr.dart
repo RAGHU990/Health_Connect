@@ -4,10 +4,12 @@ class HrChartPainter extends CustomPainter {
   HrChartPainter({
     required this.points,
     required this.tooltipPoint,
+    required this.fillShader,
   });
 
   final List<Offset> points;
   final Offset? tooltipPoint;
+  final Shader fillShader;
 
   final Paint _linePaint = Paint()
     ..color = const Color(0xFF8D0C28)
@@ -43,11 +45,7 @@ class HrChartPainter extends CustomPainter {
 
     _buildSmoothPath(_linePath);
 
-    _fillPaint.shader = const LinearGradient(
-      begin: Alignment.topCenter,
-      end: Alignment.bottomCenter,
-      colors: <Color>[Color(0x26B01030), Color(0x05FF9CAA)],
-    ).createShader(Offset.zero & size);
+    _fillPaint.shader = fillShader;
 
     _fillPath
       ..reset()
@@ -90,6 +88,7 @@ class HrChartPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant HrChartPainter oldDelegate) {
     return oldDelegate.points != points ||
-        oldDelegate.tooltipPoint != tooltipPoint;
+        oldDelegate.tooltipPoint != tooltipPoint ||
+        oldDelegate.fillShader != fillShader;
   }
 }

@@ -14,6 +14,8 @@ The app is split into `data`, `domain`, and `presentation` layers. Native Androi
 
 Realtime updates flow from Kotlin `HealthEventChannel` to `HealthConnectSource`, through `HealthRepository`, and into `DashboardNotifier`. Steps use bucket averaging for stable rendering and heart rate uses LTTB decimation so peaks and troughs remain visible without a chart package.
 
+Health Connect polling uses the Changes API at a 5-second cadence instead of a passive listener because it gives deterministic on-device latency, cleaner simulator/debug behavior, and graceful fallback when the provider is unavailable or out of date.
+
 ## Anti-Plagiarism
 
 Package: `com.example.health_connect`

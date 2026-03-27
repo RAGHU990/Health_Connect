@@ -326,6 +326,7 @@ class DebugScreen extends ConsumerWidget {
                       label: 'UPDATES',
                       value: '${dashboardState.updateCount}',
                       unit: 'ticks',
+                      valueKey: const Key('debug_updates'),
                     ),
                   ],
                 ),
@@ -382,11 +383,13 @@ class _DebugMetricTile extends StatelessWidget {
     required this.label,
     required this.value,
     required this.unit,
+    this.valueKey,
   });
 
   final String label;
   final String value;
   final String unit;
+  final Key? valueKey;
 
   @override
   Widget build(BuildContext context) {
@@ -406,8 +409,9 @@ class _DebugMetricTile extends StatelessWidget {
                 ),
           ),
           const Spacer(),
-          RichText(
-            text: TextSpan(
+          Text.rich(
+            key: valueKey,
+            TextSpan(
               children: <InlineSpan>[
                 TextSpan(
                   text: value,
