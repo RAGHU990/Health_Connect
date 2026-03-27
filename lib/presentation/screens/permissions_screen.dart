@@ -33,6 +33,7 @@ class _PermissionsScreenState extends State<PermissionsScreen>
   bool _stepsGranted = false;
   bool _heartRateGranted = false;
   bool _isLoading = false;
+  bool _statusIsSuccess = false;
   HealthConnectSdkStatus? _sdkStatus;
   String? _statusMessage;
 
@@ -79,6 +80,7 @@ class _PermissionsScreenState extends State<PermissionsScreen>
 
     setState(() {
       _sdkStatus = status;
+      _statusIsSuccess = false;
       _statusMessage = switch (status) {
         HealthConnectSdkStatus.sdkAvailable => null,
         HealthConnectSdkStatus.sdkUnavailable =>
@@ -101,6 +103,7 @@ class _PermissionsScreenState extends State<PermissionsScreen>
       }
       setState(() {
         _sdkStatus ??= HealthConnectSdkStatus.sdkUnavailable;
+        _statusIsSuccess = false;
         _statusMessage =
             'Health Connect is not available yet. Install or update it and try again.';
       });
@@ -130,17 +133,18 @@ class _PermissionsScreenState extends State<PermissionsScreen>
 
         setState(() {
           _isLoading = false;
+          _statusIsSuccess = opened;
           _statusMessage = opened
               ? 'Play Store should be open now. Install or update Health Connect, return to the app, then tap Check Again.'
               : 'We could not open Play Store automatically. Search for "Health Connect" manually, then return here.';
         });
 
-        _showSnackBar(
-          opened
-              ? 'Opening Health Connect in the Play Store.'
-              : 'Could not open the Play Store automatically.',
-          error: !opened,
-        );
+        if (!opened) {
+          _showSnackBar(
+            'Could not open the Play Store automatically.',
+            error: true,
+          );
+        }
         return;
       }
 
@@ -155,6 +159,7 @@ class _PermissionsScreenState extends State<PermissionsScreen>
         _stepsGranted = granted;
         _heartRateGranted = granted;
         _isLoading = false;
+        _statusIsSuccess = false;
       });
       if (granted) {
         _navigateToDashboard();
@@ -169,6 +174,7 @@ class _PermissionsScreenState extends State<PermissionsScreen>
         return;
       }
       setState(() => _isLoading = false);
+      _statusIsSuccess = false;
       _showSnackBar(
         'Something went wrong while opening the permission flow.',
         error: true,
@@ -209,10 +215,45 @@ class _PermissionsScreenState extends State<PermissionsScreen>
       _sdkStatus != null &&
       _sdkStatus != HealthConnectSdkStatus.sdkAvailable;
 
+  String get _summaryTitle {
+    if (_statusIsSuccess) {
+      return 'Store opened';
+    }
+    if (_sdkStatus == HealthConnectSdkStatus.sdkUnavailable) {
+      return 'Install Health Connect';
+    }
+    if (_sdkStatus ==
+        HealthConnectSdkStatus.sdkUnavailableProviderUpdateRequired) {
+      return 'Update Health Connect';
+    }
+    return 'Ready to request access';
+  }
+
+  String get _summaryBody {
+    if (_statusIsSuccess) {
+      return 'Complete the install or update in Play Store, then return here. We will re-check the status automatically when the app resumes.';
+    }
+    if (_sdkStatus == HealthConnectSdkStatus.sdkUnavailable) {
+      return 'This device needs Health Connect before we can ask for steps and heart-rate permissions.';
+    }
+    if (_sdkStatus ==
+        HealthConnectSdkStatus.sdkUnavailableProviderUpdateRequired) {
+      return 'Health Connect is present, but the installed version is too old for permission requests.';
+    }
+    return 'The app only reads steps and heart rate. Data stays on-device and you can revoke access later from Health Connect.';
+  }
+
+  bool get _summaryBlocking => _hasBlockingSdkIssue && !_statusIsSuccess;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Health Permissions')),
+      appBar: AppBar(
+        title: const Text(
+          'Health Permissions',
+          style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+        ),
+      ),
       body: DecoratedBox(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
@@ -228,33 +269,39 @@ class _PermissionsScreenState extends State<PermissionsScreen>
         child: SafeArea(
           top: false,
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(24, 12, 24, 32),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                _HeroPanel(
-                  title: _hasBlockingSdkIssue
-                      ? 'One quick setup step'
-                      : 'Ready to connect your health data',
-                  body: _hasBlockingSdkIssue
-                      ? 'Install or update Health Connect first. Once it is ready, we can request steps and heart-rate access without leaving this screen behind.'
-                      : 'The app only reads steps and heart rate. Nothing is sent off-device, and you can revisit permissions any time from Health Connect.',
-                  blocking: _hasBlockingSdkIssue,
+                Text(
+                  'Setup',
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        letterSpacing: 0.8,
+                        color: const Color(0xFF6A7A74),
+                      ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 8),
+                _StatusSummaryCard(
+                  title: _summaryTitle,
+                  body: _summaryBody,
+                  blocking: _summaryBlocking,
+                  success: _statusIsSuccess,
+                ),
+                const SizedBox(height: 16),
                 _PermissionPanel(
                   stepsGranted: _stepsGranted,
                   heartRateGranted: _heartRateGranted,
                   blockedBySdk: _hasBlockingSdkIssue,
                 ),
                 if (_statusMessage != null) ...<Widget>[
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
                   _InlineNotice(
                     message: _statusMessage!,
+                    success: _statusIsSuccess,
                     highlight: _hasBlockingSdkIssue,
                   ),
                 ],
-                const SizedBox(height: 24),
+                const SizedBox(height: 18),
                 FilledButton.icon(
                   onPressed: _isLoading ? null : _requestPermissions,
                   icon: _isLoading
@@ -270,44 +317,26 @@ class _PermissionsScreenState extends State<PermissionsScreen>
                   label: Text(_primaryButtonLabel),
                 ),
                 if (_hasBlockingSdkIssue) ...<Widget>[
-                  const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    onPressed: _isLoading ? null : _configure,
-                    icon: const Icon(Icons.refresh_rounded),
-                    label: const Text('Check Again'),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: _isLoading ? null : _configure,
+                          icon: const Icon(Icons.refresh_rounded),
+                          label: const Text('Check Again'),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
                 if (kDebugMode) ...<Widget>[
-                  const SizedBox(height: 18),
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.72),
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: const Color(0xFFD4DFD7)),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 18,
-                        vertical: 14,
-                      ),
-                      child: Row(
-                        children: <Widget>[
-                          const Icon(
-                            Icons.bug_report_outlined,
-                            color: Color(0xFF50615B),
-                          ),
-                          const SizedBox(width: 12),
-                          const Expanded(
-                            child: Text(
-                              'Need to keep working on UI only? Open the dashboard in debug mode.',
-                            ),
-                          ),
-                          TextButton(
-                            onPressed: _navigateToDashboard,
-                            child: const Text('Preview'),
-                          ),
-                        ],
-                      ),
+                  const SizedBox(height: 14),
+                  Center(
+                    child: TextButton.icon(
+                      onPressed: _navigateToDashboard,
+                      icon: const Icon(Icons.bug_report_outlined),
+                      label: const Text('Preview dashboard in debug'),
                     ),
                   ),
                 ],
@@ -329,64 +358,91 @@ class _PermissionsScreenState extends State<PermissionsScreen>
   }
 }
 
-class _HeroPanel extends StatelessWidget {
-  const _HeroPanel({
+class _StatusSummaryCard extends StatelessWidget {
+  const _StatusSummaryCard({
     required this.title,
     required this.body,
     required this.blocking,
+    required this.success,
   });
 
   final String title;
   final String body;
   final bool blocking;
+  final bool success;
 
   @override
   Widget build(BuildContext context) {
+    final List<Color> colors = success
+        ? const <Color>[Color(0xFFDFF3EB), Color(0xFFF9FFFC)]
+        : blocking
+            ? const <Color>[Color(0xFFF9E8D7), Color(0xFFFFF8EF)]
+            : const <Color>[Color(0xFFDCEEE7), Color(0xFFFFFBF6)];
+    final Color borderColor = success
+        ? const Color(0xFF7BB59E)
+        : blocking
+            ? const Color(0xFFE1A15A)
+            : const Color(0xFFBFD7CF);
+    final Color iconColor = success
+        ? const Color(0xFF1B7A62)
+        : blocking
+            ? const Color(0xFF9A4F1F)
+            : Colors.white;
+
     return DecoratedBox(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(24),
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: blocking
-              ? const <Color>[Color(0xFFF9E8D7), Color(0xFFFFF8EF)]
-              : const <Color>[Color(0xFFDCEEE7), Color(0xFFFFFBF6)],
+          colors: colors,
         ),
-        border: Border.all(
-          color: blocking ? const Color(0xFFE1A15A) : const Color(0xFFBFD7CF),
-        ),
+        border: Border.all(color: borderColor),
         boxShadow: const <BoxShadow>[
           BoxShadow(
             color: Color(0x120F172A),
-            blurRadius: 22,
-            offset: Offset(0, 12),
+            blurRadius: 18,
+            offset: Offset(0, 10),
           ),
         ],
       ),
       child: Padding(
-        padding: const EdgeInsets.all(22),
-        child: Column(
+        padding: const EdgeInsets.all(18),
+        child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             Container(
-              width: 54,
-              height: 54,
+              width: 44,
+              height: 44,
               decoration: BoxDecoration(
-                color: blocking
-                    ? const Color(0xFFFBE7D3)
-                    : const Color(0xFF0F766E),
-                borderRadius: BorderRadius.circular(18),
+                color: success
+                    ? const Color(0xFFE9F7F1)
+                    : blocking
+                        ? const Color(0xFFFBE7D3)
+                        : const Color(0xFF0F766E),
+                borderRadius: BorderRadius.circular(14),
               ),
               child: Icon(
-                blocking ? Icons.health_and_safety_outlined : Icons.favorite,
-                color: blocking ? const Color(0xFF9A4F1F) : Colors.white,
-                size: 28,
+                success
+                    ? Icons.check_circle_outline_rounded
+                    : blocking
+                        ? Icons.health_and_safety_outlined
+                        : Icons.favorite,
+                color: iconColor,
+                size: 24,
               ),
             ),
-            const SizedBox(height: 18),
-            Text(title, style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 10),
-            Text(body, style: Theme.of(context).textTheme.bodyMedium),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(title, style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 8),
+                  Text(body, style: Theme.of(context).textTheme.bodyMedium),
+                ],
+              ),
+            ),
           ],
         ),
       ),
@@ -421,7 +477,7 @@ class _PermissionPanel extends StatelessWidget {
         ],
       ),
       child: Padding(
-        padding: const EdgeInsets.all(8),
+        padding: const EdgeInsets.all(6),
         child: Column(
           children: <Widget>[
             _PermissionRow(
@@ -471,7 +527,7 @@ class _PermissionRow extends StatelessWidget {
             : 'Ready to request';
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       child: Row(
         children: <Widget>[
           Container(
@@ -489,7 +545,7 @@ class _PermissionRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(label, style: Theme.of(context).textTheme.titleSmall),
-                const SizedBox(height: 4),
+                const SizedBox(height: 3),
                 Text(status, style: Theme.of(context).textTheme.bodySmall),
               ],
             ),
@@ -522,29 +578,42 @@ class _PermissionRow extends StatelessWidget {
 class _InlineNotice extends StatelessWidget {
   const _InlineNotice({
     required this.message,
+    required this.success,
     required this.highlight,
   });
 
   final String message;
+  final bool success;
   final bool highlight;
 
   @override
   Widget build(BuildContext context) {
-    final Color accent =
-        highlight ? const Color(0xFFB86B28) : const Color(0xFF0F766E);
+    final Color accent = success
+        ? const Color(0xFF1B7A62)
+        : highlight
+            ? const Color(0xFFB86B28)
+            : const Color(0xFF0F766E);
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: highlight ? const Color(0xFFFFF5E8) : const Color(0xFFE8F5F1),
-        borderRadius: BorderRadius.circular(18),
+        color: success
+            ? const Color(0xFFE8F5F0)
+            : highlight
+                ? const Color(0xFFFFF5E8)
+                : const Color(0xFFE8F5F1),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: accent.withValues(alpha: 0.45)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Icon(
-            highlight ? Icons.info_outline_rounded : Icons.check_circle_outline,
+            success
+                ? Icons.check_circle_outline_rounded
+                : highlight
+                    ? Icons.info_outline_rounded
+                    : Icons.check_circle_outline,
             color: accent,
           ),
           const SizedBox(width: 12),
