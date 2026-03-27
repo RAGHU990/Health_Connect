@@ -1,6 +1,7 @@
-import 'dart:collection';
 import 'dart:async';
+import 'dart:collection';
 
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class PerformanceStats {
@@ -23,26 +24,20 @@ class PerformanceMonitor extends StateNotifier<PerformanceStats> {
   final Queue<double> _fpsSamples = Queue<double>();
   final Queue<double> _pendingBuildTimes = Queue<double>();
   final Queue<double> _pendingFpsSamples = Queue<double>();
-  DateTime? _lastFrame;
   double? _pendingLastPaintMs;
   bool _flushScheduled = false;
 
-  void recordBuildTime(double ms) {
-    _pendingBuildTimes.add(ms);
-    _scheduleFlush();
-  }
+  void recordFrameTiming(FrameTiming timing) {
+    _pendingBuildTimes.add(timing.buildDuration.inMicroseconds / 1000);
+    _pendingLastPaintMs = timing.rasterDuration.inMicroseconds / 1000;
 
-  void recordPaintTime(double ms) {
-    final DateTime now = DateTime.now();
-    if (_lastFrame != null) {
-      final double elapsedMs =
-          now.difference(_lastFrame!).inMicroseconds / 1000;
-      if (elapsedMs > 0) {
-        _pendingFpsSamples.add(1000 / elapsedMs);
+    final int totalSpanMicros = timing.totalSpan.inMicroseconds;
+    if (totalSpanMicros > 0) {
+      final double fps = 1000000 / totalSpanMicros;
+      if (fps.isFinite) {
+        _pendingFpsSamples.add(fps.clamp(0, 120).toDouble());
       }
     }
-    _lastFrame = now;
-    _pendingLastPaintMs = ms;
     _scheduleFlush();
   }
 
@@ -73,6 +68,7 @@ class PerformanceMonitor extends StateNotifier<PerformanceStats> {
         _fpsSamples.removeFirst();
       }
     }
+
     state = PerformanceStats(
       avgBuildMs: _average(_buildTimes),
       lastPaintMs: _pendingLastPaintMs ?? state.lastPaintMs,

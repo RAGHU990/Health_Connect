@@ -20,7 +20,6 @@ void main() {
             painter: HrChartPainter(
               points: points,
               tooltipPoint: null,
-              onPainted: (_) {},
             ),
           ),
         ),

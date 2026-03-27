@@ -44,13 +44,25 @@ class DashboardScreen extends ConsumerWidget {
                     ],
                   ),
                   const SizedBox(height: 24),
+                  Text(
+                    'Steps - Last 60 min',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  const StepsChart(),
+                  const SizedBox(height: 24),
                   Row(
                     children: <Widget>[
                       Text(
-                        'Steps - Last 60 min',
+                        'Heart Rate',
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       const Spacer(),
+                      Text(
+                        'Smoothing',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      const SizedBox(width: 8),
                       Switch(
                         key: const Key('ma_toggle'),
                         value: state.movingAverageEnabled,
@@ -59,13 +71,6 @@ class DashboardScreen extends ConsumerWidget {
                             .toggleMovingAverage,
                       ),
                     ],
-                  ),
-                  const SizedBox(height: 8),
-                  const StepsChart(),
-                  const SizedBox(height: 24),
-                  Text(
-                    'Heart Rate',
-                    style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 8),
                   const HeartRateChart(),

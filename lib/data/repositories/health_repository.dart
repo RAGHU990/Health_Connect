@@ -26,15 +26,22 @@ class HealthRepository {
   StreamSubscription<StepsEvent>? _stepsSubscription;
   StreamSubscription<HeartRateEvent>? _heartRateSubscription;
   final Set<String> _seenIds = <String>{};
+  bool _isDisposed = false;
 
   Stream<HealthEvent> get events => _controller.stream;
 
   Future<void> _onSteps(StepsEvent event) async {
+    if (_isDisposed) {
+      return;
+    }
     if (!_seenIds.add(event.id)) {
       return;
     }
     _resetSeenIdsIfNeeded();
     await _dbRepository.insertSteps(event.id, event.timestampMs, event.count);
+    if (_isDisposed || _controller.isClosed) {
+      return;
+    }
     _controller.add(
       HealthEvent.steps(
         id: event.id,
@@ -45,11 +52,17 @@ class HealthRepository {
   }
 
   Future<void> _onHeartRate(HeartRateEvent event) async {
+    if (_isDisposed) {
+      return;
+    }
     if (!_seenIds.add(event.id)) {
       return;
     }
     _resetSeenIdsIfNeeded();
     await _dbRepository.insertHr(event.id, event.timestampMs, event.bpm);
+    if (_isDisposed || _controller.isClosed) {
+      return;
+    }
     _controller.add(
       HealthEvent.heartRate(
         id: event.id,
@@ -106,10 +119,9 @@ class HealthRepository {
   }
 
   Future<void> dispose() async {
+    _isDisposed = true;
     await _stepsSubscription?.cancel();
     await _heartRateSubscription?.cancel();
-    _source.dispose();
-    await _dbRepository.close();
     await _controller.close();
   }
 }

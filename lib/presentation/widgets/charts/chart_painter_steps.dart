@@ -4,12 +4,10 @@ class StepsChartPainter extends CustomPainter {
   StepsChartPainter({
     required this.points,
     required this.highlight,
-    required this.onPainted,
   });
 
   final List<Offset> points;
   final Offset? highlight;
-  final ValueChanged<double> onPainted;
 
   final Paint _linePaint = Paint()
     ..color = const Color(0xFF0F766E)
@@ -28,10 +26,7 @@ class StepsChartPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final Stopwatch stopwatch = Stopwatch()..start();
     if (points.isEmpty) {
-      stopwatch.stop();
-      onPainted(stopwatch.elapsedMicroseconds / 1000);
       return;
     }
 
@@ -66,8 +61,6 @@ class StepsChartPainter extends CustomPainter {
     if (highlight != null) {
       canvas.drawCircle(highlight!, 4, _dotPaint);
     }
-    stopwatch.stop();
-    onPainted(stopwatch.elapsedMicroseconds / 1000);
   }
 
   @override

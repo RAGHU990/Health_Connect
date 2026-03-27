@@ -5,7 +5,9 @@ class LocalDbRepository {
   Database? _database;
 
   Future<Database> get db async {
-    _database ??= await _open();
+    if (_database == null || !(_database?.isOpen ?? false)) {
+      _database = await _open();
+    }
     return _database!;
   }
 
@@ -136,7 +138,9 @@ class LocalDbRepository {
   }
 
   Future<void> close() async {
-    await _database?.close();
+    if (_database?.isOpen ?? false) {
+      await _database?.close();
+    }
     _database = null;
   }
 }

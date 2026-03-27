@@ -45,8 +45,18 @@ final healthSourceProvider =
   (ref) => HealthSourceController(),
 );
 
+final isSimModeProvider = Provider<bool>(
+  (ref) => ref.watch(healthSourceProvider) is SimSource,
+);
+
 final localDbRepositoryProvider = Provider<LocalDbRepository>(
-  (ref) => LocalDbRepository(),
+  (ref) {
+    final LocalDbRepository repository = LocalDbRepository();
+    ref.onDispose(() {
+      repository.close();
+    });
+    return repository;
+  },
 );
 
 final healthRepositoryProvider = Provider<HealthRepository>(

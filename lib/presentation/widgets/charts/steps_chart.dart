@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/performance/performance_monitor.dart';
 import '../../../core/utils/decimation_utils.dart';
 import '../../providers/dashboard_provider.dart';
 import 'chart_painter_steps.dart';
@@ -20,12 +19,7 @@ class _StepsChartState extends ConsumerState<StepsChart> {
 
   @override
   Widget build(BuildContext context) {
-    final Stopwatch stopwatch = Stopwatch()..start();
     final state = ref.watch(dashboardProvider);
-    stopwatch.stop();
-    ref
-        .read(performanceMonitorProvider.notifier)
-        .recordBuildTime(stopwatch.elapsedMicroseconds / 1000);
 
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
@@ -56,9 +50,6 @@ class _StepsChartState extends ConsumerState<StepsChart> {
                   painter: StepsChartPainter(
                     points: offsets,
                     highlight: _highlight,
-                    onPainted: ref
-                        .read(performanceMonitorProvider.notifier)
-                        .recordPaintTime,
                   ),
                 ),
               ),

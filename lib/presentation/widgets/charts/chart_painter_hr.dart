@@ -4,12 +4,10 @@ class HrChartPainter extends CustomPainter {
   HrChartPainter({
     required this.points,
     required this.tooltipPoint,
-    required this.onPainted,
   });
 
   final List<Offset> points;
   final Offset? tooltipPoint;
-  final ValueChanged<double> onPainted;
 
   final Paint _linePaint = Paint()
     ..color = const Color(0xFFE11D48)
@@ -29,10 +27,7 @@ class HrChartPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final Stopwatch stopwatch = Stopwatch()..start();
     if (points.isEmpty) {
-      stopwatch.stop();
-      onPainted(stopwatch.elapsedMicroseconds / 1000);
       return;
     }
 
@@ -67,9 +62,6 @@ class HrChartPainter extends CustomPainter {
     if (tooltipPoint != null) {
       canvas.drawCircle(tooltipPoint!, 5, _tooltipPaint);
     }
-
-    stopwatch.stop();
-    onPainted(stopwatch.elapsedMicroseconds / 1000);
   }
 
   @override

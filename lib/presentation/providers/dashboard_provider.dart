@@ -26,17 +26,25 @@ class DashboardNotifier extends StateNotifier<DashboardState> {
   late final GetStepsChartData _stepsUseCase;
   late final GetHrChartData _heartRateUseCase;
   StreamSubscription<HealthEvent>? _subscription;
+  bool _isDisposed = false;
+  int _refreshVersion = 0;
 
   Future<void> refresh() async {
+    final int refreshVersion = ++_refreshVersion;
     final List<ChartPoint> rawStepPoints = await _stepsUseCase(
       minutes: AppConstants.stepsWindowMinutes,
     );
     final List<ChartPoint> rawHeartRatePoints = await _heartRateUseCase(
       minutes: AppConstants.heartRateWindowMinutes,
     );
+    if (_isDisposed || refreshVersion != _refreshVersion) {
+      return;
+    }
 
+    final List<ChartPoint> normalizedStepPoints =
+        _normalizeStepPoints(rawStepPoints);
     final List<ChartPoint> steps =
-        bucketAverage(rawStepPoints, AppConstants.stepsBuckets);
+        bucketAverage(normalizedStepPoints, AppConstants.stepsBuckets);
     List<ChartPoint> heartRate = decimateLTTB(
       rawHeartRatePoints,
       AppConstants.heartRateMaxPoints,
@@ -93,8 +101,35 @@ class DashboardNotifier extends StateNotifier<DashboardState> {
     });
   }
 
+  List<ChartPoint> _normalizeStepPoints(List<ChartPoint> points) {
+    if (points.length < 2) {
+      return points;
+    }
+
+    int nonDecreasingPairs = 0;
+    for (int i = 1; i < points.length; i++) {
+      if (points[i].y >= points[i - 1].y) {
+        nonDecreasingPairs++;
+      }
+    }
+
+    final bool looksCumulative = nonDecreasingPairs >= points.length - 2 &&
+        points.last.y >= points.first.y;
+    if (!looksCumulative) {
+      return points;
+    }
+
+    final List<ChartPoint> normalized = <ChartPoint>[];
+    for (int i = 0; i < points.length; i++) {
+      final double previous = i == 0 ? 0 : points[i - 1].y;
+      normalized.add(ChartPoint(points[i].x, max(0, points[i].y - previous)));
+    }
+    return normalized;
+  }
+
   @override
   void dispose() {
+    _isDisposed = true;
     _subscription?.cancel();
     super.dispose();
   }

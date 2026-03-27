@@ -14,7 +14,7 @@ mixin FrameTimingMixin<T extends StatefulWidget> on State<T> {
     final PerformanceMonitor notifier =
         container.read(performanceMonitorProvider.notifier);
     for (final FrameTiming timing in timings) {
-      notifier.recordPaintTime(timing.rasterDuration.inMicroseconds / 1000);
+      notifier.recordFrameTiming(timing);
     }
   }
 
