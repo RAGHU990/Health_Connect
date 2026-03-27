@@ -1,9 +1,9 @@
 class AppConstants {
   static const String packageName = 'com.example.health_connect';
   static const String firstCommitHash =
-      '6b8051cc17253ba2865eadc10d80e1d4ca1525f0';
+      'b8207b2aa61ef63bf83925d0c86109578b7e5967';
   static const String kSalt =
-      'c6a697242155745e726ff31e867c8040a9d780263df94b94d8cba310a669f97f';
+      '06efe021ea59ed6d968da03a99098ab1f87243052766ddc8b32583559a0d3896';
 
   static const String healthEventChannelName =
       'com.example.health_connect/health_stream';
