@@ -1,4 +1,5 @@
 import 'dart:collection';
+import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -20,18 +21,15 @@ class PerformanceMonitor extends StateNotifier<PerformanceStats> {
 
   final Queue<double> _buildTimes = Queue<double>();
   final Queue<double> _fpsSamples = Queue<double>();
+  final Queue<double> _pendingBuildTimes = Queue<double>();
+  final Queue<double> _pendingFpsSamples = Queue<double>();
   DateTime? _lastFrame;
+  double? _pendingLastPaintMs;
+  bool _flushScheduled = false;
 
   void recordBuildTime(double ms) {
-    _buildTimes.add(ms);
-    if (_buildTimes.length > 60) {
-      _buildTimes.removeFirst();
-    }
-    state = PerformanceStats(
-      avgBuildMs: _average(_buildTimes),
-      lastPaintMs: state.lastPaintMs,
-      fps: state.fps,
-    );
+    _pendingBuildTimes.add(ms);
+    _scheduleFlush();
   }
 
   void recordPaintTime(double ms) {
@@ -40,16 +38,44 @@ class PerformanceMonitor extends StateNotifier<PerformanceStats> {
       final double elapsedMs =
           now.difference(_lastFrame!).inMicroseconds / 1000;
       if (elapsedMs > 0) {
-        _fpsSamples.add(1000 / elapsedMs);
-        if (_fpsSamples.length > 30) {
-          _fpsSamples.removeFirst();
-        }
+        _pendingFpsSamples.add(1000 / elapsedMs);
       }
     }
     _lastFrame = now;
+    _pendingLastPaintMs = ms;
+    _scheduleFlush();
+  }
+
+  void _scheduleFlush() {
+    if (_flushScheduled) {
+      return;
+    }
+    _flushScheduled = true;
+    Future<void>(() {
+      _flushScheduled = false;
+      _flushPending();
+    });
+  }
+
+  void _flushPending() {
+    if (!mounted) {
+      return;
+    }
+    while (_pendingBuildTimes.isNotEmpty) {
+      _buildTimes.add(_pendingBuildTimes.removeFirst());
+      if (_buildTimes.length > 60) {
+        _buildTimes.removeFirst();
+      }
+    }
+    while (_pendingFpsSamples.isNotEmpty) {
+      _fpsSamples.add(_pendingFpsSamples.removeFirst());
+      if (_fpsSamples.length > 30) {
+        _fpsSamples.removeFirst();
+      }
+    }
     state = PerformanceStats(
       avgBuildMs: _average(_buildTimes),
-      lastPaintMs: ms,
+      lastPaintMs: _pendingLastPaintMs ?? state.lastPaintMs,
       fps: _average(_fpsSamples, fallback: 60),
     );
   }
