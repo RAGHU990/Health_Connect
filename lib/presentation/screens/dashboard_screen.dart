@@ -16,6 +16,7 @@ class DashboardScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(dashboardProvider);
     final notifier = ref.read(dashboardProvider.notifier);
+    final bool hasHeartRateData = state.heartRatePoints.isNotEmpty;
 
     return ClinicalScaffold(
       currentTab: ClinicalTab.dashboard,
@@ -103,7 +104,7 @@ class DashboardScreen extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: <Widget>[
                       Text(
-                        '${state.hrMaxBpm}',
+                        hasHeartRateData ? '${state.hrMaxBpm}' : '--',
                         style:
                             Theme.of(context).textTheme.headlineSmall?.copyWith(
                                   fontSize: 28,
@@ -111,7 +112,7 @@ class DashboardScreen extends ConsumerWidget {
                                 ),
                       ),
                       Text(
-                        'PEAK BPM',
+                        hasHeartRateData ? 'PEAK BPM' : 'WAITING',
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(
                               color: const Color(0xFF690008),
                               letterSpacing: 1.0,

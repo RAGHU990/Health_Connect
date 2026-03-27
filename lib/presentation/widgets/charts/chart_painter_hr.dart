@@ -36,6 +36,11 @@ class HrChartPainter extends CustomPainter {
       canvas.drawLine(Offset(0, y), Offset(size.width, y), _gridPaint);
     }
 
+    if (points.length == 1) {
+      canvas.drawCircle(points.first, 6, _tooltipPaint);
+      return;
+    }
+
     _buildSmoothPath(_linePath);
 
     _fillPaint.shader = const LinearGradient(

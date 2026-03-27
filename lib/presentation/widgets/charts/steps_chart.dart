@@ -28,13 +28,17 @@ class _StepsChartState extends ConsumerState<StepsChart> {
           state.stepPoints,
           Size(constraints.maxWidth, height),
         );
+        final bool hasData = offsets.isNotEmpty;
 
         return GestureDetector(
-          onTapUp: (TapUpDetails details) {
-            setState(() {
-              _highlight = _nearestOffset(offsets, details.localPosition.dx);
-            });
-          },
+          onTapUp: hasData
+              ? (TapUpDetails details) {
+                  setState(() {
+                    _highlight =
+                        _nearestOffset(offsets, details.localPosition.dx);
+                  });
+                }
+              : null,
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: Colors.white,
@@ -52,12 +56,19 @@ class _StepsChartState extends ConsumerState<StepsChart> {
               child: SizedBox(
                 height: height,
                 width: double.infinity,
-                child: CustomPaint(
-                  painter: StepsChartPainter(
-                    points: offsets,
-                    highlight: _highlight,
-                  ),
-                ),
+                child: hasData
+                    ? CustomPaint(
+                        painter: StepsChartPainter(
+                          points: offsets,
+                          highlight: _highlight,
+                        ),
+                      )
+                    : const _EmptyChartState(
+                        icon: Icons.directions_walk_rounded,
+                        title: 'No step data yet',
+                        message:
+                            'Grant access or enable SimSource in Debug to start the 60-minute graph.',
+                      ),
               ),
             ),
           ),
@@ -101,5 +112,69 @@ class _StepsChartState extends ConsumerState<StepsChart> {
       }
     }
     return selected;
+  }
+}
+
+class _EmptyChartState extends StatelessWidget {
+  const _EmptyChartState({
+    required this.icon,
+    required this.title,
+    required this.message,
+  });
+
+  final IconData icon;
+  final String title;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme textTheme = Theme.of(context).textTheme;
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: <Color>[Color(0xFFFDFEFF), Color(0xFFF7F9FC)],
+        ),
+      ),
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFDFF7F6),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Icon(icon, color: const Color(0xFF006A6A)),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: textTheme.titleSmall?.copyWith(
+                  color: const Color(0xFF191C1F),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: textTheme.bodySmall?.copyWith(
+                  color: const Color(0xFF6F7585),
+                  height: 1.45,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }

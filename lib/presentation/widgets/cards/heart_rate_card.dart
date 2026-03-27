@@ -14,8 +14,8 @@ class HeartRateCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(dashboardProvider);
-    final String value =
-        state.currentHeartRate == 0 ? '--' : '${state.currentHeartRate}';
+    final bool hasLiveValue = state.currentHeartRate > 0;
+    final String value = hasLiveValue ? '${state.currentHeartRate}' : '--';
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -32,11 +32,16 @@ class HeartRateCard extends ConsumerWidget {
       child: Padding(
         padding: EdgeInsets.all(compact ? 14 : 16),
         child: compact
-            ? _CompactHeartRateCardContent(value: value)
+            ? _CompactHeartRateCardContent(
+                value: value,
+                hasLiveValue: hasLiveValue,
+              )
             : _FullHeartRateCardContent(
                 value: value,
-                checkedLabel:
-                    'Checked ${state.lastUpdated == null ? 'just now' : 'moments ago'}',
+                hasLiveValue: hasLiveValue,
+                checkedLabel: hasLiveValue
+                    ? 'Checked ${state.lastUpdated == null ? 'just now' : 'moments ago'}'
+                    : 'Awaiting first sample',
               ),
       ),
     );
@@ -46,9 +51,11 @@ class HeartRateCard extends ConsumerWidget {
 class _CompactHeartRateCardContent extends StatelessWidget {
   const _CompactHeartRateCardContent({
     required this.value,
+    required this.hasLiveValue,
   });
 
   final String value;
+  final bool hasLiveValue;
 
   @override
   Widget build(BuildContext context) {
@@ -74,13 +81,17 @@ class _CompactHeartRateCardContent extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFF1F2),
+                color: hasLiveValue
+                    ? const Color(0xFFFFF1F2)
+                    : const Color(0xFFF2F4F7),
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Text(
-                'LIVE',
+                hasLiveValue ? 'LIVE' : 'WAITING',
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: const Color(0xFFB0183C),
+                      color: hasLiveValue
+                          ? const Color(0xFFB0183C)
+                          : const Color(0xFF6F7585),
                       letterSpacing: 1.0,
                     ),
               ),
@@ -114,10 +125,12 @@ class _CompactHeartRateCardContent extends StatelessWidget {
 class _FullHeartRateCardContent extends StatelessWidget {
   const _FullHeartRateCardContent({
     required this.value,
+    required this.hasLiveValue,
     required this.checkedLabel,
   });
 
   final String value;
+  final bool hasLiveValue;
   final String checkedLabel;
 
   @override
@@ -143,13 +156,17 @@ class _FullHeartRateCardContent extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFF1F2),
+                color: hasLiveValue
+                    ? const Color(0xFFFFF1F2)
+                    : const Color(0xFFF2F4F7),
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Text(
-                'LIVE',
+                hasLiveValue ? 'LIVE' : 'WAITING',
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: const Color(0xFFB0183C),
+                      color: hasLiveValue
+                          ? const Color(0xFFB0183C)
+                          : const Color(0xFF6F7585),
                       letterSpacing: 1.1,
                     ),
               ),

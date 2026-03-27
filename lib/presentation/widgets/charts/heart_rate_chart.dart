@@ -30,27 +30,37 @@ class _HeartRateChartState extends ConsumerState<HeartRateChart> {
         const double height = 180;
         final Size size = Size(constraints.maxWidth, height);
         final List<Offset> points = _mapToOffsets(state.heartRatePoints, size);
+        final bool hasData = points.isNotEmpty;
 
         return GestureDetector(
-          onScaleStart: (ScaleStartDetails details) {
-            _scaleStart = _scale;
-            _offsetXStart = _offsetX - details.localFocalPoint.dx;
-          },
-          onScaleUpdate: (ScaleUpdateDetails details) {
-            setState(() {
-              _scale = (_scaleStart * details.scale).clamp(1.0, 5.0).toDouble();
-              final double maxPan = size.width * (_scale - 1);
-              _offsetX = (details.localFocalPoint.dx + _offsetXStart)
-                  .clamp(-maxPan, 0.0)
-                  .toDouble();
-              _tooltip = _nearestOffset(points, details.localFocalPoint.dx);
-            });
-          },
-          onTapUp: (TapUpDetails details) {
-            setState(() {
-              _tooltip = _nearestOffset(points, details.localPosition.dx);
-            });
-          },
+          onScaleStart: hasData
+              ? (ScaleStartDetails details) {
+                  _scaleStart = _scale;
+                  _offsetXStart = _offsetX - details.localFocalPoint.dx;
+                }
+              : null,
+          onScaleUpdate: hasData
+              ? (ScaleUpdateDetails details) {
+                  setState(() {
+                    _scale = (_scaleStart * details.scale)
+                        .clamp(1.0, 5.0)
+                        .toDouble();
+                    final double maxPan = size.width * (_scale - 1);
+                    _offsetX = (details.localFocalPoint.dx + _offsetXStart)
+                        .clamp(-maxPan, 0.0)
+                        .toDouble();
+                    _tooltip =
+                        _nearestOffset(points, details.localFocalPoint.dx);
+                  });
+                }
+              : null,
+          onTapUp: hasData
+              ? (TapUpDetails details) {
+                  setState(() {
+                    _tooltip = _nearestOffset(points, details.localPosition.dx);
+                  });
+                }
+              : null,
           child: ClipRRect(
             borderRadius: BorderRadius.circular(20),
             child: DecoratedBox(
@@ -67,22 +77,24 @@ class _HeartRateChartState extends ConsumerState<HeartRateChart> {
               ),
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
-                child: Transform(
-                  alignment: Alignment.centerLeft,
-                  transform: Matrix4.identity()
-                    ..translateByDouble(_offsetX, 0, 0, 1)
-                    ..scaleByDouble(_scale, 1.0, 1.0, 1.0),
-                  child: SizedBox(
-                    height: height,
-                    width: double.infinity,
-                    child: CustomPaint(
-                      painter: HrChartPainter(
-                        points: points,
-                        tooltipPoint: _tooltip,
-                      ),
-                    ),
-                  ),
-                ),
+                child: hasData
+                    ? Transform(
+                        alignment: Alignment.centerLeft,
+                        transform: Matrix4.identity()
+                          ..translateByDouble(_offsetX, 0, 0, 1)
+                          ..scaleByDouble(_scale, 1.0, 1.0, 1.0),
+                        child: SizedBox(
+                          height: height,
+                          width: double.infinity,
+                          child: CustomPaint(
+                            painter: HrChartPainter(
+                              points: points,
+                              tooltipPoint: _tooltip,
+                            ),
+                          ),
+                        ),
+                      )
+                    : const _EmptyHeartRateState(),
               ),
             ),
           ),
@@ -126,5 +138,64 @@ class _HeartRateChartState extends ConsumerState<HeartRateChart> {
       }
     }
     return selected;
+  }
+}
+
+class _EmptyHeartRateState extends StatelessWidget {
+  const _EmptyHeartRateState();
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme textTheme = Theme.of(context).textTheme;
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: <Color>[Color(0xFFFFFEFE), Color(0xFFFFF7F8)],
+        ),
+      ),
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFE5E9),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: const Icon(
+                  Icons.favorite_rounded,
+                  color: Color(0xFFB0183C),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                'No heart-rate samples yet',
+                textAlign: TextAlign.center,
+                style: textTheme.titleSmall?.copyWith(
+                  color: const Color(0xFF191C1F),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Once Health Connect is ready, live pulse samples will render here automatically.',
+                textAlign: TextAlign.center,
+                style: textTheme.bodySmall?.copyWith(
+                  color: const Color(0xFF6F7585),
+                  height: 1.45,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
