@@ -8,49 +8,27 @@ class StepsCard extends ConsumerWidget {
   const StepsCard({super.key});
 
   static final NumberFormat _stepsFormat = NumberFormat.decimalPattern();
+  static final NumberFormat _goalFormat = NumberFormat.compact();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(dashboardProvider);
-    return MetricCard(
-      title: 'Steps',
-      value: _stepsFormat.format(state.currentSteps),
-      accent: const Color(0xFF0F766E),
-      icon: Icons.directions_walk,
-    );
-  }
-}
+    const int goal = 10000;
+    final double progress = (state.currentSteps / goal).clamp(0.0, 1.0);
 
-class MetricCard extends StatelessWidget {
-  const MetricCard({
-    super.key,
-    required this.title,
-    required this.value,
-    required this.accent,
-    required this.icon,
-  });
-
-  final String title;
-  final String value;
-  final Color accent;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: <Color>[Color(0xFFFFFCF7), Color(0xFFF4F7F1)],
+          colors: <Color>[Color(0xFF0B4C79), Color(0xFF003354)],
         ),
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: const Color(0xFFD7E0D9)),
+        borderRadius: BorderRadius.circular(20),
         boxShadow: const <BoxShadow>[
           BoxShadow(
-            color: Color(0x120F172A),
-            blurRadius: 18,
-            offset: Offset(0, 12),
+            color: Color(0x14003354),
+            blurRadius: 26,
+            offset: Offset(0, 18),
           ),
         ],
       ),
@@ -59,25 +37,55 @@ class MetricCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Container(
-              width: 46,
-              height: 46,
-              decoration: BoxDecoration(
-                color: accent.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(15),
-              ),
-              child: Icon(icon, color: accent),
-            ),
-            const SizedBox(height: 22),
-            Text(title, style: Theme.of(context).textTheme.labelLarge),
-            const SizedBox(height: 6),
-            Text(
-              value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
+            Row(
+              children: <Widget>[
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
                   ),
+                  child: const Icon(
+                    Icons.directions_walk_rounded,
+                    color: Colors.white,
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  'DAILY GOAL · ${_goalFormat.format(goal).toUpperCase()}',
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: Colors.white.withValues(alpha: 0.72),
+                        letterSpacing: 1.3,
+                      ),
+                ),
+              ],
+            ),
+            const Spacer(),
+            Text(
+              _stepsFormat.format(state.currentSteps),
+              style: Theme.of(context).textTheme.headlineLarge?.copyWith(
+                    color: Colors.white,
+                    fontSize: 36,
+                    letterSpacing: -1.0,
+                  ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'steps in the active 60-minute window',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Colors.white.withValues(alpha: 0.78),
+                  ),
+            ),
+            const SizedBox(height: 16),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(999),
+              child: LinearProgressIndicator(
+                value: progress,
+                minHeight: 4,
+                backgroundColor: Colors.white.withValues(alpha: 0.12),
+                valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
+              ),
             ),
           ],
         ),

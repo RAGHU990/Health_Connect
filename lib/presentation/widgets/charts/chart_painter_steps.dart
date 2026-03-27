@@ -10,16 +10,17 @@ class StepsChartPainter extends CustomPainter {
   final Offset? highlight;
 
   final Paint _linePaint = Paint()
-    ..color = const Color(0xFF0F766E)
-    ..strokeWidth = 2.5
+    ..color = const Color(0xFF006A6A)
+    ..strokeWidth = 3
     ..style = PaintingStyle.stroke
-    ..strokeCap = StrokeCap.round;
+    ..strokeCap = StrokeCap.round
+    ..strokeJoin = StrokeJoin.round;
   final Paint _fillPaint = Paint()..style = PaintingStyle.fill;
   final Paint _gridPaint = Paint()
-    ..color = const Color(0x1F0F172A)
+    ..color = const Color(0x14C1C7D0)
     ..strokeWidth = 1;
   final Paint _dotPaint = Paint()
-    ..color = const Color(0xFF0F766E)
+    ..color = const Color(0xFF006A6A)
     ..style = PaintingStyle.fill;
   final Path _linePath = Path();
   final Path _fillPath = Path();
@@ -35,17 +36,12 @@ class StepsChartPainter extends CustomPainter {
       canvas.drawLine(Offset(0, y), Offset(size.width, y), _gridPaint);
     }
 
-    _linePath
-      ..reset()
-      ..moveTo(points.first.dx, points.first.dy);
-    for (int i = 1; i < points.length; i++) {
-      _linePath.lineTo(points[i].dx, points[i].dy);
-    }
+    _buildSmoothPath(_linePath);
 
     _fillPaint.shader = const LinearGradient(
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
-      colors: <Color>[Color(0x6614B8A6), Color(0x0014B8A6)],
+      colors: <Color>[Color(0x26006A6A), Color(0x046FD7D6)],
     ).createShader(Offset.zero & size);
 
     _fillPath
@@ -61,6 +57,29 @@ class StepsChartPainter extends CustomPainter {
     if (highlight != null) {
       canvas.drawCircle(highlight!, 4, _dotPaint);
     }
+  }
+
+  void _buildSmoothPath(Path path) {
+    path
+      ..reset()
+      ..moveTo(points.first.dx, points.first.dy);
+
+    if (points.length == 1) {
+      return;
+    }
+
+    for (int i = 1; i < points.length - 1; i++) {
+      final double midX = (points[i].dx + points[i + 1].dx) / 2;
+      final double midY = (points[i].dy + points[i + 1].dy) / 2;
+      path.quadraticBezierTo(points[i].dx, points[i].dy, midX, midY);
+    }
+
+    path.quadraticBezierTo(
+      points.last.dx,
+      points.last.dy,
+      points.last.dx,
+      points.last.dy,
+    );
   }
 
   @override

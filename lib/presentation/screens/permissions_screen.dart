@@ -1,11 +1,18 @@
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:health/health.dart';
 
 import '../../core/constants/app_constants.dart';
+import '../widgets/layout/clinical_scaffold.dart';
+
+enum _PermissionTone {
+  neutral,
+  warning,
+  success,
+  error,
+}
 
 class PermissionsScreen extends StatefulWidget {
   const PermissionsScreen({super.key});
@@ -33,9 +40,9 @@ class _PermissionsScreenState extends State<PermissionsScreen>
   bool _stepsGranted = false;
   bool _heartRateGranted = false;
   bool _isLoading = false;
-  bool _statusIsSuccess = false;
   HealthConnectSdkStatus? _sdkStatus;
   String? _statusMessage;
+  _PermissionTone _statusTone = _PermissionTone.neutral;
 
   @override
   void initState() {
@@ -80,14 +87,16 @@ class _PermissionsScreenState extends State<PermissionsScreen>
 
     setState(() {
       _sdkStatus = status;
-      _statusIsSuccess = false;
       _statusMessage = switch (status) {
         HealthConnectSdkStatus.sdkAvailable => null,
         HealthConnectSdkStatus.sdkUnavailable =>
-          'Health Connect is missing on this device. Open the Play Store flow, install it, then come back here.',
+          'Health Connect is missing on this device. Install it before permissions can be requested.',
         HealthConnectSdkStatus.sdkUnavailableProviderUpdateRequired =>
-          'Health Connect is installed but needs an update before permissions can be requested.',
+          'Health Connect is installed, but the current version must be updated before access can be requested.',
       };
+      _statusTone = status == HealthConnectSdkStatus.sdkAvailable
+          ? _PermissionTone.neutral
+          : _PermissionTone.warning;
     });
   }
 
@@ -103,9 +112,9 @@ class _PermissionsScreenState extends State<PermissionsScreen>
       }
       setState(() {
         _sdkStatus ??= HealthConnectSdkStatus.sdkUnavailable;
-        _statusIsSuccess = false;
         _statusMessage =
             'Health Connect is not available yet. Install or update it and try again.';
+        _statusTone = _PermissionTone.warning;
       });
       return;
     }
@@ -116,6 +125,14 @@ class _PermissionsScreenState extends State<PermissionsScreen>
     setState(() {
       _stepsGranted = granted;
       _heartRateGranted = granted;
+      if (!granted && _statusMessage == null) {
+        _statusMessage = 'Some vital records are currently inaccessible.';
+        _statusTone = _PermissionTone.error;
+      }
+      if (granted) {
+        _statusMessage = null;
+        _statusTone = _PermissionTone.success;
+      }
     });
     if (granted) {
       _navigateToDashboard();
@@ -130,21 +147,14 @@ class _PermissionsScreenState extends State<PermissionsScreen>
         if (!mounted) {
           return;
         }
-
         setState(() {
           _isLoading = false;
-          _statusIsSuccess = opened;
           _statusMessage = opened
-              ? 'Play Store should be open now. Install or update Health Connect, return to the app, then tap Check Again.'
-              : 'We could not open Play Store automatically. Search for "Health Connect" manually, then return here.';
+              ? 'Health Connect has been opened in Play Store. Finish the install or update, then return here and retry access.'
+              : 'Play Store could not be opened automatically. Search for Health Connect manually, then return here.';
+          _statusTone =
+              opened ? _PermissionTone.success : _PermissionTone.error;
         });
-
-        if (!opened) {
-          _showSnackBar(
-            'Could not open the Play Store automatically.',
-            error: true,
-          );
-        }
         return;
       }
 
@@ -159,26 +169,23 @@ class _PermissionsScreenState extends State<PermissionsScreen>
         _stepsGranted = granted;
         _heartRateGranted = granted;
         _isLoading = false;
-        _statusIsSuccess = false;
+        _statusMessage =
+            granted ? null : 'Some vital records are currently inaccessible.';
+        _statusTone = granted ? _PermissionTone.success : _PermissionTone.error;
       });
       if (granted) {
         _navigateToDashboard();
-      } else {
-        _showSnackBar(
-          'Permissions were denied. You can retry without leaving the app.',
-          error: true,
-        );
       }
     } catch (_) {
       if (!mounted) {
         return;
       }
-      setState(() => _isLoading = false);
-      _statusIsSuccess = false;
-      _showSnackBar(
-        'Something went wrong while opening the permission flow.',
-        error: true,
-      );
+      setState(() {
+        _isLoading = false;
+        _statusMessage =
+            'Something went wrong while requesting Health Connect access.';
+        _statusTone = _PermissionTone.error;
+      });
     }
   }
 
@@ -193,19 +200,6 @@ class _PermissionsScreenState extends State<PermissionsScreen>
     }
   }
 
-  void _showSnackBar(String message, {required bool error}) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          backgroundColor:
-              error ? const Color(0xFF8D3B2F) : const Color(0xFF1B5E57),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-  }
-
   void _navigateToDashboard() {
     Navigator.of(context).pushReplacementNamed('/dashboard');
   }
@@ -215,231 +209,149 @@ class _PermissionsScreenState extends State<PermissionsScreen>
       _sdkStatus != null &&
       _sdkStatus != HealthConnectSdkStatus.sdkAvailable;
 
-  String get _summaryTitle {
-    if (_statusIsSuccess) {
-      return 'Store opened';
-    }
-    if (_sdkStatus == HealthConnectSdkStatus.sdkUnavailable) {
-      return 'Install Health Connect';
-    }
-    if (_sdkStatus ==
-        HealthConnectSdkStatus.sdkUnavailableProviderUpdateRequired) {
-      return 'Update Health Connect';
-    }
-    return 'Ready to request access';
-  }
-
-  String get _summaryBody {
-    if (_statusIsSuccess) {
-      return 'Complete the install or update in Play Store, then return here. We will re-check the status automatically when the app resumes.';
-    }
-    if (_sdkStatus == HealthConnectSdkStatus.sdkUnavailable) {
-      return 'This device needs Health Connect before we can ask for steps and heart-rate permissions.';
-    }
-    if (_sdkStatus ==
-        HealthConnectSdkStatus.sdkUnavailableProviderUpdateRequired) {
-      return 'Health Connect is present, but the installed version is too old for permission requests.';
-    }
-    return 'The app only reads steps and heart rate. Data stays on-device and you can revoke access later from Health Connect.';
-  }
-
-  bool get _summaryBlocking => _hasBlockingSdkIssue && !_statusIsSuccess;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          'Health Permissions',
-          style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
-        ),
-      ),
-      body: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: <Color>[
-              Color(0xFFF8F4EC),
-              Color(0xFFF2F7F1),
-              Color(0xFFE8F1EE),
-            ],
-          ),
-        ),
-        child: SafeArea(
-          top: false,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  'Setup',
-                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                        letterSpacing: 0.8,
-                        color: const Color(0xFF6A7A74),
-                      ),
-                ),
-                const SizedBox(height: 8),
-                _StatusSummaryCard(
-                  title: _summaryTitle,
-                  body: _summaryBody,
-                  blocking: _summaryBlocking,
-                  success: _statusIsSuccess,
-                ),
-                const SizedBox(height: 16),
-                _PermissionPanel(
-                  stepsGranted: _stepsGranted,
-                  heartRateGranted: _heartRateGranted,
-                  blockedBySdk: _hasBlockingSdkIssue,
-                ),
-                if (_statusMessage != null) ...<Widget>[
-                  const SizedBox(height: 12),
-                  _InlineNotice(
-                    message: _statusMessage!,
-                    success: _statusIsSuccess,
-                    highlight: _hasBlockingSdkIssue,
-                  ),
-                ],
-                const SizedBox(height: 18),
-                FilledButton.icon(
-                  onPressed: _isLoading ? null : _requestPermissions,
-                  icon: _isLoading
-                      ? const SizedBox.square(
-                          dimension: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Icon(
-                          _hasBlockingSdkIssue
-                              ? Icons.open_in_new_rounded
-                              : Icons.health_and_safety_outlined,
-                        ),
-                  label: Text(_primaryButtonLabel),
-                ),
-                if (_hasBlockingSdkIssue) ...<Widget>[
-                  const SizedBox(height: 10),
-                  Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: _isLoading ? null : _configure,
-                          icon: const Icon(Icons.refresh_rounded),
-                          label: const Text('Check Again'),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-                if (kDebugMode) ...<Widget>[
-                  const SizedBox(height: 14),
-                  Center(
-                    child: TextButton.icon(
-                      onPressed: _navigateToDashboard,
-                      icon: const Icon(Icons.bug_report_outlined),
-                      label: const Text('Preview dashboard in debug'),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   String get _primaryButtonLabel {
     return switch (_sdkStatus) {
-      HealthConnectSdkStatus.sdkUnavailable => 'Open Health Connect in Store',
+      HealthConnectSdkStatus.sdkUnavailable => 'Install Health Connect',
       HealthConnectSdkStatus.sdkUnavailableProviderUpdateRequired =>
         'Update Health Connect',
       _ => 'Request Permissions',
     };
   }
-}
 
-class _StatusSummaryCard extends StatelessWidget {
-  const _StatusSummaryCard({
-    required this.title,
-    required this.body,
-    required this.blocking,
-    required this.success,
-  });
+  String get _secondaryButtonLabel {
+    if (_hasBlockingSdkIssue) {
+      return 'Check Again';
+    }
+    return 'Retry Access';
+  }
 
-  final String title;
-  final String body;
-  final bool blocking;
-  final bool success;
+  Future<void> _handleSecondaryAction() async {
+    if (_hasBlockingSdkIssue) {
+      await _configure();
+      return;
+    }
+    await _requestPermissions();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final List<Color> colors = success
-        ? const <Color>[Color(0xFFDFF3EB), Color(0xFFF9FFFC)]
-        : blocking
-            ? const <Color>[Color(0xFFF9E8D7), Color(0xFFFFF8EF)]
-            : const <Color>[Color(0xFFDCEEE7), Color(0xFFFFFBF6)];
-    final Color borderColor = success
-        ? const Color(0xFF7BB59E)
-        : blocking
-            ? const Color(0xFFE1A15A)
-            : const Color(0xFFBFD7CF);
-    final Color iconColor = success
-        ? const Color(0xFF1B7A62)
-        : blocking
-            ? const Color(0xFF9A4F1F)
-            : Colors.white;
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: colors,
-        ),
-        border: Border.all(color: borderColor),
-        boxShadow: const <BoxShadow>[
-          BoxShadow(
-            color: Color(0x120F172A),
-            blurRadius: 18,
-            offset: Offset(0, 10),
-          ),
-        ],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Row(
+    return ClinicalScaffold(
+      currentTab: ClinicalTab.permissions,
+      onUtilityTap: _configure,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: success
-                    ? const Color(0xFFE9F7F1)
-                    : blocking
-                        ? const Color(0xFFFBE7D3)
-                        : const Color(0xFF0F766E),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Icon(
-                success
-                    ? Icons.check_circle_outline_rounded
-                    : blocking
-                        ? Icons.health_and_safety_outlined
-                        : Icons.favorite,
-                color: iconColor,
-                size: 24,
-              ),
+            Text(
+              'Health Connect\nPermissions',
+              style: Theme.of(context).textTheme.headlineLarge?.copyWith(
+                    fontSize: 32,
+                  ),
             ),
-            const SizedBox(width: 14),
-            Expanded(
+            const SizedBox(height: 10),
+            Text(
+              'Manage how data is shared between your health sensors and the central clinical database for real-time monitoring.',
+              style: Theme.of(context).textTheme.bodyLarge,
+            ),
+            if (_statusMessage != null) ...<Widget>[
+              const SizedBox(height: 20),
+              _StatusBanner(
+                title: _statusTone == _PermissionTone.error
+                    ? 'Permission Denied'
+                    : _statusTone == _PermissionTone.success
+                        ? 'Action Ready'
+                        : 'Health Connect Required',
+                message: _statusMessage!,
+                tone: _statusTone,
+                actionLabel: _statusTone == _PermissionTone.error
+                    ? 'Retry Access'
+                    : null,
+                onAction: _statusTone == _PermissionTone.error
+                    ? _requestPermissions
+                    : null,
+              ),
+            ],
+            const SizedBox(height: 18),
+            _PermissionCapabilityCard(
+              icon: Icons.directions_walk_rounded,
+              iconColor: const Color(0xFF006A6A),
+              iconBackground: const Color(0xFF9BECEF),
+              title: 'StepsRecord',
+              description:
+                  'Captures locomotion data to calculate distance, calories burned, and total activity duration.',
+              granted: _stepsGranted,
+              blocked: _hasBlockingSdkIssue,
+            ),
+            const SizedBox(height: 16),
+            _PermissionCapabilityCard(
+              icon: Icons.favorite_rounded,
+              iconColor: const Color(0xFF690008),
+              iconBackground: const Color(0xFFFFD9D7),
+              title: 'HeartRateRecord',
+              description:
+                  'Monitors cardiac variability and pulse intervals to detect anomalies in physical exertion levels.',
+              granted: _heartRateGranted,
+              blocked: _hasBlockingSdkIssue,
+            ),
+            const SizedBox(height: 22),
+            Container(
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: <Color>[Color(0xFF0B4C79), Color(0xFF003354)],
+                ),
+                borderRadius: BorderRadius.circular(24),
+                boxShadow: const <BoxShadow>[
+                  BoxShadow(
+                    color: Color(0x18001933),
+                    blurRadius: 24,
+                    offset: Offset(0, 16),
+                  ),
+                ],
+              ),
+              padding: const EdgeInsets.fromLTRB(18, 20, 18, 18),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Text(title, style: Theme.of(context).textTheme.titleMedium),
-                  const SizedBox(height: 8),
-                  Text(body, style: Theme.of(context).textTheme.bodyMedium),
+                  Text(
+                    'Sync your clinical pulse across all devices.',
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                          color: Colors.white,
+                          fontSize: 22,
+                        ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'To provide an accurate health profile, we require high-precision access to your biometric sensors.',
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: Colors.white.withValues(alpha: 0.78),
+                        ),
+                  ),
+                  const SizedBox(height: 20),
+                  FilledButton(
+                    onPressed: _isLoading ? null : _requestPermissions,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: const Color(0xFF003354),
+                    ),
+                    child: _isLoading
+                        ? const SizedBox.square(
+                            dimension: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Text(_primaryButtonLabel),
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton.tonal(
+                    onPressed: _isLoading ? null : _handleSecondaryAction,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Colors.white.withValues(alpha: 0.02),
+                      foregroundColor: Colors.white,
+                    ),
+                    child: Text(_secondaryButtonLabel),
+                  ),
                 ],
               ),
             ),
@@ -450,180 +362,213 @@ class _StatusSummaryCard extends StatelessWidget {
   }
 }
 
-class _PermissionPanel extends StatelessWidget {
-  const _PermissionPanel({
-    required this.stepsGranted,
-    required this.heartRateGranted,
-    required this.blockedBySdk,
-  });
-
-  final bool stepsGranted;
-  final bool heartRateGranted;
-  final bool blockedBySdk;
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.88),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFFD4DFD7)),
-        boxShadow: const <BoxShadow>[
-          BoxShadow(
-            color: Color(0x0E0F172A),
-            blurRadius: 18,
-            offset: Offset(0, 10),
-          ),
-        ],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(6),
-        child: Column(
-          children: <Widget>[
-            _PermissionRow(
-              label: 'Steps',
-              icon: Icons.directions_walk_rounded,
-              granted: stepsGranted,
-              blockedBySdk: blockedBySdk,
-            ),
-            const Divider(height: 1),
-            _PermissionRow(
-              label: 'Heart Rate',
-              icon: Icons.favorite_rounded,
-              granted: heartRateGranted,
-              blockedBySdk: blockedBySdk,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _PermissionRow extends StatelessWidget {
-  const _PermissionRow({
-    required this.label,
-    required this.icon,
-    required this.granted,
-    required this.blockedBySdk,
-  });
-
-  final String label;
-  final IconData icon;
-  final bool granted;
-  final bool blockedBySdk;
-
-  @override
-  Widget build(BuildContext context) {
-    final Color accent = granted
-        ? const Color(0xFF0F766E)
-        : blockedBySdk
-            ? const Color(0xFFB86B28)
-            : const Color(0xFF7A8B85);
-    final String status = granted
-        ? 'Access granted'
-        : blockedBySdk
-            ? 'Waiting for Health Connect'
-            : 'Ready to request';
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-      child: Row(
-        children: <Widget>[
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: accent.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Icon(icon, color: accent),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(label, style: Theme.of(context).textTheme.titleSmall),
-                const SizedBox(height: 3),
-                Text(status, style: Theme.of(context).textTheme.bodySmall),
-              ],
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              color: accent.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Text(
-              granted
-                  ? 'Granted'
-                  : blockedBySdk
-                      ? 'Pending'
-                      : 'Needed',
-              style: TextStyle(
-                color: accent,
-                fontWeight: FontWeight.w700,
-                fontSize: 12,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _InlineNotice extends StatelessWidget {
-  const _InlineNotice({
+class _StatusBanner extends StatelessWidget {
+  const _StatusBanner({
+    required this.title,
     required this.message,
-    required this.success,
-    required this.highlight,
+    required this.tone,
+    this.actionLabel,
+    this.onAction,
   });
 
+  final String title;
   final String message;
-  final bool success;
-  final bool highlight;
+  final _PermissionTone tone;
+  final String? actionLabel;
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
-    final Color accent = success
-        ? const Color(0xFF1B7A62)
-        : highlight
-            ? const Color(0xFFB86B28)
-            : const Color(0xFF0F766E);
+    final Color accent = switch (tone) {
+      _PermissionTone.success => const Color(0xFF0C7A66),
+      _PermissionTone.error => const Color(0xFFD91E18),
+      _PermissionTone.warning => const Color(0xFFB86B28),
+      _PermissionTone.neutral => const Color(0xFF006A6A),
+    };
+    final Color background = switch (tone) {
+      _PermissionTone.success => const Color(0xFFE8F7F1),
+      _PermissionTone.error => const Color(0xFFFFE7E7),
+      _PermissionTone.warning => const Color(0xFFFFF1E4),
+      _PermissionTone.neutral => const Color(0xFFE8F5F4),
+    };
+    final IconData icon = switch (tone) {
+      _PermissionTone.success => Icons.check_circle_rounded,
+      _PermissionTone.error => Icons.block_rounded,
+      _PermissionTone.warning => Icons.info_rounded,
+      _PermissionTone.neutral => Icons.health_and_safety_rounded,
+    };
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: success
-            ? const Color(0xFFE8F5F0)
-            : highlight
-                ? const Color(0xFFFFF5E8)
-                : const Color(0xFFE8F5F1),
+        color: background,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: accent.withValues(alpha: 0.45)),
       ),
-      child: Row(
+      padding: const EdgeInsets.all(16),
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Icon(
-            success
-                ? Icons.check_circle_outline_rounded
-                : highlight
-                    ? Icons.info_outline_rounded
-                    : Icons.check_circle_outline,
-            color: accent,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.64),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, color: accent),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      title,
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                            color: accent,
+                          ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      message,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color: accent.withValues(alpha: 0.88),
+                          ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              message,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: const Color(0xFF30413B),
-                  ),
+          if (actionLabel != null && onAction != null) ...<Widget>[
+            const SizedBox(height: 14),
+            FilledButton.icon(
+              onPressed: onAction,
+              style: FilledButton.styleFrom(
+                backgroundColor: accent,
+                foregroundColor: Colors.white,
+              ),
+              icon: const Icon(Icons.refresh_rounded),
+              label: Text(actionLabel!),
             ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _PermissionCapabilityCard extends StatelessWidget {
+  const _PermissionCapabilityCard({
+    required this.icon,
+    required this.iconColor,
+    required this.iconBackground,
+    required this.title,
+    required this.description,
+    required this.granted,
+    required this.blocked,
+  });
+
+  final IconData icon;
+  final Color iconColor;
+  final Color iconBackground;
+  final String title;
+  final String description;
+  final bool granted;
+  final bool blocked;
+
+  @override
+  Widget build(BuildContext context) {
+    final String badgeLabel = granted
+        ? 'GRANTED'
+        : blocked
+            ? 'PENDING'
+            : 'DENIED';
+    final Color badgeColor = granted
+        ? const Color(0xFF006A6A)
+        : blocked
+            ? const Color(0xFFB86B28)
+            : const Color(0xFFD91E18);
+    final IconData badgeIcon = granted
+        ? Icons.check_circle
+        : blocked
+            ? Icons.schedule_rounded
+            : Icons.cancel;
+    final String footerValue = granted
+        ? 'Active Session'
+        : blocked
+            ? 'Awaiting Health Connect'
+            : 'Access Restricted';
+
+    return Container(
+      decoration: BoxDecoration(
+        color: const Color(0xFFF2F4FA),
+        borderRadius: BorderRadius.circular(24),
+      ),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: iconBackground,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Icon(icon, color: iconColor),
+              ),
+              const Spacer(),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: badgeColor.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Icon(
+                      badgeIcon,
+                      size: 14,
+                      color: badgeColor,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      badgeLabel,
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            color: badgeColor,
+                          ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          Text(title, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 10),
+          Text(description, style: Theme.of(context).textTheme.bodyMedium),
+          const SizedBox(height: 20),
+          Row(
+            children: <Widget>[
+              Text(
+                'CLINICAL AUTHORITY',
+                style: Theme.of(context).textTheme.labelSmall,
+              ),
+              const Spacer(),
+              Text(
+                footerValue,
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: badgeColor,
+                    ),
+              ),
+            ],
           ),
         ],
       ),

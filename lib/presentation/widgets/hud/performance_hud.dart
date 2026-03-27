@@ -10,33 +10,32 @@ class PerformanceHUD extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final PerformanceStats stats = ref.watch(performanceMonitorProvider);
     return IgnorePointer(
-      child: DecoratedBox(
+      child: Container(
         decoration: BoxDecoration(
-          color: const Color(0xFF17342F).withValues(alpha: 0.92),
+          color: const Color(0xFFF2F4FA),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFF315D56)),
           boxShadow: const <BoxShadow>[
             BoxShadow(
-              color: Color(0x220F172A),
-              blurRadius: 14,
-              offset: Offset(0, 8),
+              color: Color(0x0D001933),
+              blurRadius: 20,
+              offset: Offset(0, 14),
             ),
           ],
         ),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               Text(
-                'Perf HUD',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: const Color(0xFFBFD7CF),
+                'SYSTEM PERFORMANCE',
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: const Color(0xFF6F7585),
                       fontWeight: FontWeight.w700,
-                      fontSize: 11,
+                      letterSpacing: 1.1,
                     ),
               ),
-              const SizedBox(height: 2),
+              const SizedBox(height: 12),
               _HudRow(
                 key: const Key('hud_fps'),
                 label: 'FPS',
@@ -79,13 +78,31 @@ class _HudRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       key: key,
-      child: Text(
-        '$label: $value',
-        style: TextStyle(
-          color: good ? const Color(0xFF82F5C4) : const Color(0xFFFF8F87),
-          fontSize: 10.5,
-          fontFamily: 'monospace',
-          fontWeight: FontWeight.w600,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 6),
+        child: Text.rich(
+          TextSpan(
+            children: <InlineSpan>[
+              TextSpan(
+                text: '$label  ',
+                style: const TextStyle(
+                  color: Color(0xFF6F7585),
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.8,
+                ),
+              ),
+              TextSpan(
+                text: value,
+                style: TextStyle(
+                  color:
+                      good ? const Color(0xFF006A6A) : const Color(0xFFB10018),
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -10,17 +10,17 @@ class HrChartPainter extends CustomPainter {
   final Offset? tooltipPoint;
 
   final Paint _linePaint = Paint()
-    ..color = const Color(0xFFE11D48)
-    ..strokeWidth = 2
+    ..color = const Color(0xFF8D0C28)
+    ..strokeWidth = 3
     ..style = PaintingStyle.stroke
     ..strokeCap = StrokeCap.round
     ..strokeJoin = StrokeJoin.round;
   final Paint _fillPaint = Paint()..style = PaintingStyle.fill;
   final Paint _gridPaint = Paint()
-    ..color = const Color(0x1F0F172A)
+    ..color = const Color(0x14C1C7D0)
     ..strokeWidth = 1;
   final Paint _tooltipPaint = Paint()
-    ..color = const Color(0xFFE11D48)
+    ..color = const Color(0xFFB30F33)
     ..style = PaintingStyle.fill;
   final Path _linePath = Path();
   final Path _fillPath = Path();
@@ -36,17 +36,12 @@ class HrChartPainter extends CustomPainter {
       canvas.drawLine(Offset(0, y), Offset(size.width, y), _gridPaint);
     }
 
-    _linePath
-      ..reset()
-      ..moveTo(points.first.dx, points.first.dy);
-    for (int i = 1; i < points.length; i++) {
-      _linePath.lineTo(points[i].dx, points[i].dy);
-    }
+    _buildSmoothPath(_linePath);
 
     _fillPaint.shader = const LinearGradient(
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
-      colors: <Color>[Color(0x55E11D48), Color(0x00E11D48)],
+      colors: <Color>[Color(0x26B01030), Color(0x05FF9CAA)],
     ).createShader(Offset.zero & size);
 
     _fillPath
@@ -62,6 +57,29 @@ class HrChartPainter extends CustomPainter {
     if (tooltipPoint != null) {
       canvas.drawCircle(tooltipPoint!, 5, _tooltipPaint);
     }
+  }
+
+  void _buildSmoothPath(Path path) {
+    path
+      ..reset()
+      ..moveTo(points.first.dx, points.first.dy);
+
+    if (points.length == 1) {
+      return;
+    }
+
+    for (int i = 1; i < points.length - 1; i++) {
+      final double midX = (points[i].dx + points[i + 1].dx) / 2;
+      final double midY = (points[i].dy + points[i + 1].dy) / 2;
+      path.quadraticBezierTo(points[i].dx, points[i].dy, midX, midY);
+    }
+
+    path.quadraticBezierTo(
+      points.last.dx,
+      points.last.dy,
+      points.last.dx,
+      points.last.dy,
+    );
   }
 
   @override

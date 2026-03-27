@@ -23,14 +23,28 @@ class _HealthConnectAppState extends State<HealthConnectApp>
     with FrameTimingMixin<HealthConnectApp> {
   @override
   Widget build(BuildContext context) {
-    final ColorScheme scheme = ColorScheme.fromSeed(
-      seedColor: const Color(0xFF0F766E),
-      brightness: Brightness.light,
+    const Color primary = Color(0xFF003354);
+    const Color primaryContainer = Color(0xFF004A77);
+    const Color secondary = Color(0xFF006A6A);
+    const Color tertiary = Color(0xFF690008);
+    const Color surface = Color(0xFFF7F8FC);
+    const Color onSurface = Color(0xFF191C1F);
+    const Color onSurfaceVariant = Color(0xFF41474F);
+
+    final ColorScheme scheme = const ColorScheme.light(
+      primary: primary,
+      primaryContainer: primaryContainer,
+      secondary: secondary,
+      tertiary: tertiary,
+      surface: surface,
+      onSurface: onSurface,
+      onSurfaceVariant: onSurfaceVariant,
     ).copyWith(
-      surface: const Color(0xFFFFFCF7),
-      surfaceContainerHighest: const Color(0xFFF0F4EF),
-      primary: const Color(0xFF0F766E),
-      secondary: const Color(0xFFCC6B49),
+      surfaceContainer: const Color(0xFFEDEEF2),
+      surfaceContainerLow: const Color(0xFFF3F5F8),
+      surfaceContainerLowest: Colors.white,
+      surfaceContainerHigh: const Color(0xFFE3E7EE),
+      outlineVariant: const Color(0x26C1C7D0),
     );
 
     return MaterialApp(
@@ -38,57 +52,79 @@ class _HealthConnectAppState extends State<HealthConnectApp>
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: scheme,
-        scaffoldBackgroundColor: const Color(0xFFF6F3EC),
+        scaffoldBackgroundColor: surface,
         useMaterial3: true,
         appBarTheme: const AppBarTheme(
           backgroundColor: Colors.transparent,
-          foregroundColor: Color(0xFF132A24),
+          foregroundColor: onSurface,
           elevation: 0,
           scrolledUnderElevation: 0,
           centerTitle: false,
           titleTextStyle: TextStyle(
-            fontSize: 28,
+            fontSize: 30,
             fontWeight: FontWeight.w700,
-            color: Color(0xFF132A24),
-            letterSpacing: -0.8,
+            color: onSurface,
+            letterSpacing: -0.6,
           ),
         ),
         textTheme: const TextTheme(
+          headlineLarge: TextStyle(
+            fontSize: 42,
+            fontWeight: FontWeight.w800,
+            color: primary,
+            height: 1.04,
+            letterSpacing: -1.2,
+          ),
+          titleLarge: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+            color: primary,
+            letterSpacing: -0.2,
+          ),
           bodyLarge: TextStyle(
             fontSize: 18,
-            height: 1.5,
-            color: Color(0xFF2E3C38),
+            height: 1.55,
+            color: onSurface,
           ),
           bodyMedium: TextStyle(
             fontSize: 16,
-            height: 1.45,
-            color: Color(0xFF50615B),
+            height: 1.55,
+            color: onSurfaceVariant,
           ),
           titleMedium: TextStyle(
-            fontSize: 24,
+            fontSize: 22,
             fontWeight: FontWeight.w700,
-            color: Color(0xFF132A24),
-            letterSpacing: -0.6,
+            color: primary,
+            letterSpacing: -0.44,
           ),
           titleSmall: TextStyle(
-            fontSize: 17,
+            fontSize: 18,
             fontWeight: FontWeight.w700,
-            color: Color(0xFF132A24),
+            color: primary,
+            letterSpacing: -0.2,
           ),
           labelLarge: TextStyle(
-            fontSize: 15,
+            fontSize: 13,
             fontWeight: FontWeight.w600,
-            color: Color(0xFF5C6D67),
+            color: onSurfaceVariant,
+            letterSpacing: 0.4,
+          ),
+          labelSmall: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w500,
+            color: onSurfaceVariant,
+            letterSpacing: 1.1,
           ),
           bodySmall: TextStyle(
-            fontSize: 13,
-            height: 1.35,
-            color: Color(0xFF677A73),
+            fontSize: 12,
+            height: 1.45,
+            color: onSurfaceVariant,
+            letterSpacing: 0.3,
           ),
           headlineSmall: TextStyle(
-            fontSize: 32,
+            fontSize: 30,
             fontWeight: FontWeight.w800,
-            color: Color(0xFF132A24),
+            color: onSurface,
             letterSpacing: -1.2,
           ),
         ),
@@ -96,7 +132,7 @@ class _HealthConnectAppState extends State<HealthConnectApp>
           style: FilledButton.styleFrom(
             minimumSize: const Size.fromHeight(56),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(12),
             ),
             textStyle: const TextStyle(
               fontSize: 17,
@@ -107,9 +143,9 @@ class _HealthConnectAppState extends State<HealthConnectApp>
         outlinedButtonTheme: OutlinedButtonThemeData(
           style: OutlinedButton.styleFrom(
             minimumSize: const Size.fromHeight(52),
-            side: const BorderSide(color: Color(0xFFBFCFCA)),
+            side: BorderSide.none,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(12),
             ),
             textStyle: const TextStyle(
               fontSize: 16,
@@ -128,9 +164,9 @@ class _HealthConnectAppState extends State<HealthConnectApp>
           trackColor:
               WidgetStateProperty.resolveWith((Set<WidgetState> states) {
             if (states.contains(WidgetState.selected)) {
-              return const Color(0xFF0F766E);
+              return secondary;
             }
-            return const Color(0xFFB8C3BF);
+            return const Color(0xFFC7D0DF);
           }),
         ),
       ),
