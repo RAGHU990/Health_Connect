@@ -7,6 +7,7 @@ class AppConstants {
 
   static const String healthEventChannelName =
       'com.example.health_connect/health_stream';
+  static const String systemChannelName = 'com.example.health_connect/system';
   static const int healthPollIntervalSeconds = 5;
   static const int seenIdsCap = 10000;
   static const int stepsWindowMinutes = 60;

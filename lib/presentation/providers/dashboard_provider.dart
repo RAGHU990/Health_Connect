@@ -54,8 +54,7 @@ class DashboardNotifier extends StateNotifier<DashboardState> {
       heartRate = _applyMovingAverage(heartRate, window: 5);
     }
 
-    final int currentSteps =
-        rawStepPoints.isEmpty ? 0 : rawStepPoints.last.y.round();
+    final int currentSteps = _currentStepTotal(rawStepPoints);
     final int currentHeartRate =
         rawHeartRatePoints.isEmpty ? 0 : rawHeartRatePoints.last.y.round();
     final Iterable<double> hrValues = heartRate.isEmpty
@@ -106,16 +105,7 @@ class DashboardNotifier extends StateNotifier<DashboardState> {
       return points;
     }
 
-    int nonDecreasingPairs = 0;
-    for (int i = 1; i < points.length; i++) {
-      if (points[i].y >= points[i - 1].y) {
-        nonDecreasingPairs++;
-      }
-    }
-
-    final bool looksCumulative = nonDecreasingPairs >= points.length - 2 &&
-        points.last.y >= points.first.y;
-    if (!looksCumulative) {
+    if (!_looksCumulative(points)) {
       return points;
     }
 
@@ -125,6 +115,33 @@ class DashboardNotifier extends StateNotifier<DashboardState> {
       normalized.add(ChartPoint(points[i].x, max(0, points[i].y - previous)));
     }
     return normalized;
+  }
+
+  int _currentStepTotal(List<ChartPoint> points) {
+    if (points.isEmpty) {
+      return 0;
+    }
+    if (_looksCumulative(points)) {
+      return points.last.y.round();
+    }
+
+    double total = 0;
+    for (final ChartPoint point in points) {
+      total += max(0, point.y);
+    }
+    return total.round();
+  }
+
+  bool _looksCumulative(List<ChartPoint> points) {
+    int nonDecreasingPairs = 0;
+    for (int i = 1; i < points.length; i++) {
+      if (points[i].y >= points[i - 1].y) {
+        nonDecreasingPairs++;
+      }
+    }
+
+    return nonDecreasingPairs >= points.length - 2 &&
+        points.last.y >= points.first.y;
   }
 
   @override

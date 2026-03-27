@@ -9,19 +9,33 @@ class PerformanceHUD extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final PerformanceStats stats = ref.watch(performanceMonitorProvider);
-    return Positioned(
-      top: 8,
-      right: 8,
+    return IgnorePointer(
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: Colors.black.withValues(alpha: 0.74),
-          borderRadius: BorderRadius.circular(12),
+          color: const Color(0xFF17342F).withValues(alpha: 0.92),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0xFF315D56)),
+          boxShadow: const <BoxShadow>[
+            BoxShadow(
+              color: Color(0x220F172A),
+              blurRadius: 16,
+              offset: Offset(0, 10),
+            ),
+          ],
         ),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: <Widget>[
+              Text(
+                'Perf HUD',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: const Color(0xFFBFD7CF),
+                      fontWeight: FontWeight.w700,
+                    ),
+              ),
+              const SizedBox(height: 4),
               _HudRow(
                 key: const Key('hud_fps'),
                 label: 'FPS',

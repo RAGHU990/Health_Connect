@@ -39,7 +39,10 @@ class _HeartRateChartState extends ConsumerState<HeartRateChart> {
           onScaleUpdate: (ScaleUpdateDetails details) {
             setState(() {
               _scale = (_scaleStart * details.scale).clamp(1.0, 5.0).toDouble();
-              _offsetX = details.localFocalPoint.dx + _offsetXStart;
+              final double maxPan = size.width * (_scale - 1);
+              _offsetX = (details.localFocalPoint.dx + _offsetXStart)
+                  .clamp(-maxPan, 0.0)
+                  .toDouble();
               _tooltip = _nearestOffset(points, details.localFocalPoint.dx);
             });
           },
@@ -49,15 +52,26 @@ class _HeartRateChartState extends ConsumerState<HeartRateChart> {
             });
           },
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(28),
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: const Color(0xFFD8E5E2)),
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: <Color>[Color(0xFFFFFCF7), Color(0xFFF8F1F4)],
+                ),
+                borderRadius: BorderRadius.circular(28),
+                border: Border.all(color: const Color(0xFFD7E0D9)),
+                boxShadow: const <BoxShadow>[
+                  BoxShadow(
+                    color: Color(0x120F172A),
+                    blurRadius: 18,
+                    offset: Offset(0, 12),
+                  ),
+                ],
               ),
               child: Padding(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
                 child: Transform(
                   alignment: Alignment.centerLeft,
                   transform: Matrix4.identity()

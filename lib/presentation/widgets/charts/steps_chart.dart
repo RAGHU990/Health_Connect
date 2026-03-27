@@ -37,12 +37,23 @@ class _StepsChartState extends ConsumerState<StepsChart> {
           },
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: const Color(0xFFD8E5E2)),
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: <Color>[Color(0xFFFFFCF7), Color(0xFFF4F7F1)],
+              ),
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(color: const Color(0xFFD7E0D9)),
+              boxShadow: const <BoxShadow>[
+                BoxShadow(
+                  color: Color(0x120F172A),
+                  blurRadius: 18,
+                  offset: Offset(0, 12),
+                ),
+              ],
             ),
             child: Padding(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
               child: SizedBox(
                 height: height,
                 width: double.infinity,

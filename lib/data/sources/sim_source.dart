@@ -18,7 +18,6 @@ class SimSource implements HealthSourceInterface {
   final Random _random = Random(7);
 
   Timer? _timer;
-  int _stepTotal = 0;
   int _lastBpm = 72;
   int _idCounter = 0;
 
@@ -36,18 +35,19 @@ class SimSource implements HealthSourceInterface {
     final int now = DateTime.now().millisecondsSinceEpoch;
     for (int index = 0; index < 36; index++) {
       final int timestamp = now - (35 - index) * 60000;
+      final int stepBurst = 18 + (index % 6) * 7 + (index ~/ 9) * 4;
       _stepsController.add(
         StepsEvent(
           id: 'golden_steps_$index',
           timestampMs: timestamp,
-          count: 150 + (index * 12),
+          count: stepBurst,
         ),
       );
       _heartRateController.add(
         HeartRateEvent(
           id: 'golden_hr_$index',
           timestampMs: timestamp,
-          bpm: 66 + (index % 8) * 4,
+          bpm: 72 + ((index % 9) - 4) * 3 + (index ~/ 12) * 2,
         ),
       );
     }
@@ -55,13 +55,12 @@ class SimSource implements HealthSourceInterface {
 
   void _emit() {
     final int now = DateTime.now().millisecondsSinceEpoch;
-    final int steps = 10 + _random.nextInt(70);
-    _stepTotal += steps;
+    final int steps = 14 + _random.nextInt(42);
     _stepsController.add(
       StepsEvent(
         id: 'sim_steps_${_idCounter++}',
         timestampMs: now,
-        count: _stepTotal,
+        count: steps,
       ),
     );
 
