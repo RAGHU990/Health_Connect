@@ -2,10 +2,10 @@ package com.example.health_connect
 
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.changes.Change
-import androidx.health.connect.client.changes.ChangesTokenRequest
 import androidx.health.connect.client.changes.UpsertionChange
 import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.StepsRecord
+import androidx.health.connect.client.request.ChangesTokenRequest
 import io.flutter.plugin.common.EventChannel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

@@ -32,7 +32,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
   }
 
   Future<void> _configure() async {
-    await _health.configure(useHealthConnectIfAvailable: true);
+    await _health.configure();
     await _checkCurrentPermissions();
   }
 
