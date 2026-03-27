@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:health/health.dart';
@@ -24,6 +26,8 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
   bool _stepsGranted = false;
   bool _heartRateGranted = false;
   bool _isLoading = false;
+  HealthConnectSdkStatus? _sdkStatus;
+  String? _statusMessage;
 
   @override
   void initState() {
@@ -33,13 +37,54 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
 
   Future<void> _configure() async {
     await _health.configure();
+    await _checkHealthConnectAvailability();
+    if (_sdkStatus != HealthConnectSdkStatus.sdkAvailable) {
+      return;
+    }
     await _checkCurrentPermissions();
   }
 
+  Future<void> _checkHealthConnectAvailability() async {
+    if (!Platform.isAndroid) {
+      return;
+    }
+
+    final HealthConnectSdkStatus status =
+        await _health.getHealthConnectSdkStatus() ??
+            HealthConnectSdkStatus.sdkUnavailable;
+    if (!mounted) {
+      return;
+    }
+
+    setState(() {
+      _sdkStatus = status;
+      _statusMessage = switch (status) {
+        HealthConnectSdkStatus.sdkAvailable => null,
+        HealthConnectSdkStatus.sdkUnavailable =>
+          'Health Connect is not installed or not supported on this device.',
+        HealthConnectSdkStatus.sdkUnavailableProviderUpdateRequired =>
+          'Health Connect needs to be installed or updated before permissions can be requested.',
+      };
+    });
+  }
+
   Future<void> _checkCurrentPermissions() async {
-    final bool granted =
-        await _health.hasPermissions(_types, permissions: _permissions) ??
-            false;
+    bool granted = false;
+    try {
+      granted =
+          await _health.hasPermissions(_types, permissions: _permissions) ??
+              false;
+    } on UnsupportedError {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _sdkStatus ??= HealthConnectSdkStatus.sdkUnavailable;
+        _statusMessage =
+            'Health Connect is not available on this device yet. Install or update it and retry.';
+      });
+      return;
+    }
     if (!mounted) {
       return;
     }
@@ -55,6 +100,17 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
   Future<void> _requestPermissions() async {
     setState(() => _isLoading = true);
     try {
+      if (_sdkStatus != null &&
+          _sdkStatus != HealthConnectSdkStatus.sdkAvailable) {
+        await _health.installHealthConnect();
+        await _checkHealthConnectAvailability();
+        if (!mounted) {
+          return;
+        }
+        setState(() => _isLoading = false);
+        return;
+      }
+
       final bool granted = await _health.requestAuthorization(
         _types,
         permissions: _permissions,
@@ -128,6 +184,23 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
             _PermissionTile(label: 'Steps', granted: _stepsGranted),
             const SizedBox(height: 12),
             _PermissionTile(label: 'Heart Rate', granted: _heartRateGranted),
+            if (_statusMessage != null) ...<Widget>[
+              const SizedBox(height: 16),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF7ED),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: const Color(0xFFF59E0B)),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(
+                    _statusMessage!,
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                ),
+              ),
+            ],
             const Spacer(),
             SizedBox(
               width: double.infinity,
@@ -138,7 +211,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
                         dimension: 18,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Text('Request Permissions'),
+                    : Text(_primaryButtonLabel),
               ),
             ),
             if (kDebugMode) ...<Widget>[
@@ -155,6 +228,15 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
         ),
       ),
     );
+  }
+
+  String get _primaryButtonLabel {
+    return switch (_sdkStatus) {
+      HealthConnectSdkStatus.sdkUnavailable => 'Install Health Connect',
+      HealthConnectSdkStatus.sdkUnavailableProviderUpdateRequired =>
+        'Update Health Connect',
+      _ => 'Request Permissions',
+    };
   }
 }
 

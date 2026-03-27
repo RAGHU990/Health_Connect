@@ -49,12 +49,29 @@ class HealthEventChannel(
     private fun startPolling() {
         pollingJob?.cancel()
         pollingJob = scope.launch {
-            if (changesToken == null) {
-                changesToken = client.getChangesToken(
-                    ChangesTokenRequest(
-                        recordTypes = setOf(StepsRecord::class, HeartRateRecord::class)
-                    )
+            val sdkStatus = HealthConnectClient.getSdkStatus(context)
+            if (sdkStatus != HealthConnectClient.SDK_AVAILABLE) {
+                emitError(
+                    "health_connect_unavailable",
+                    "Health Connect is not available on this Android device."
                 )
+                return@launch
+            }
+
+            if (changesToken == null) {
+                changesToken = runCatching {
+                    client.getChangesToken(
+                        ChangesTokenRequest(
+                            recordTypes = setOf(StepsRecord::class, HeartRateRecord::class)
+                        )
+                    )
+                }.getOrElse { error ->
+                    emitError(
+                        "health_connect_init_failed",
+                        error.message ?: "Failed to initialize Health Connect."
+                    )
+                    return@launch
+                }
             }
 
             while (isActive) {
@@ -123,6 +140,12 @@ class HealthEventChannel(
     private suspend fun emit(payload: Map<String, Any>) {
         withContext(Dispatchers.Main) {
             sink?.success(payload)
+        }
+    }
+
+    private suspend fun emitError(code: String, message: String) {
+        withContext(Dispatchers.Main) {
+            sink?.error(code, message, null)
         }
     }
 
