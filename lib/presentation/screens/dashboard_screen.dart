@@ -42,7 +42,7 @@ class DashboardScreen extends ConsumerWidget {
                     children: <Widget>[
                       SizedBox(
                         height: 126,
-                        child: HeartRateCard(),
+                        child: HeartRateCard(compact: true),
                       ),
                       SizedBox(height: 12),
                       PerformanceHUD(),

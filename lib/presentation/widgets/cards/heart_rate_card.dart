@@ -4,7 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../providers/dashboard_provider.dart';
 
 class HeartRateCard extends ConsumerWidget {
-  const HeartRateCard({super.key});
+  const HeartRateCard({
+    super.key,
+    this.compact = false,
+  });
+
+  final bool compact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -25,67 +30,158 @@ class HeartRateCard extends ConsumerWidget {
         ],
       ),
       child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        padding: EdgeInsets.all(compact ? 14 : 16),
+        child: compact
+            ? _CompactHeartRateCardContent(value: value)
+            : _FullHeartRateCardContent(
+                value: value,
+                checkedLabel:
+                    'Checked ${state.lastUpdated == null ? 'just now' : 'moments ago'}',
+              ),
+      ),
+    );
+  }
+}
+
+class _CompactHeartRateCardContent extends StatelessWidget {
+  const _CompactHeartRateCardContent({
+    required this.value,
+  });
+
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Row(
           children: <Widget>[
-            Row(
-              children: <Widget>[
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFFE5E9),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Icon(
-                    Icons.favorite_rounded,
-                    color: Color(0xFFB0183C),
-                  ),
-                ),
-                const Spacer(),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFFF1F2),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    'LIVE',
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: const Color(0xFFB0183C),
-                          letterSpacing: 1.1,
-                        ),
-                  ),
-                ),
-              ],
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFE5E9),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(
+                Icons.favorite_rounded,
+                color: Color(0xFFB0183C),
+                size: 21,
+              ),
             ),
             const Spacer(),
-            Text(
-              value,
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontSize: 34,
-                    color: const Color(0xFF191C1F),
-                  ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              'bpm',
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: const Color(0xFF6F7585),
-                  ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'Checked ${state.lastUpdated == null ? 'just now' : 'moments ago'}',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: const Color(0xFF6F7585),
-                  ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF1F2),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                'LIVE',
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: const Color(0xFFB0183C),
+                      letterSpacing: 1.0,
+                    ),
+              ),
             ),
           ],
         ),
-      ),
+        const Spacer(),
+        Text(
+          value,
+          maxLines: 1,
+          overflow: TextOverflow.fade,
+          softWrap: false,
+          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                fontSize: 26,
+                color: const Color(0xFF191C1F),
+                height: 1.0,
+              ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          'bpm',
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                color: const Color(0xFF6F7585),
+              ),
+        ),
+      ],
+    );
+  }
+}
+
+class _FullHeartRateCardContent extends StatelessWidget {
+  const _FullHeartRateCardContent({
+    required this.value,
+    required this.checkedLabel,
+  });
+
+  final String value;
+  final String checkedLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFE5E9),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(
+                Icons.favorite_rounded,
+                color: Color(0xFFB0183C),
+              ),
+            ),
+            const Spacer(),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF1F2),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                'LIVE',
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: const Color(0xFFB0183C),
+                      letterSpacing: 1.1,
+                    ),
+              ),
+            ),
+          ],
+        ),
+        const Spacer(),
+        Text(
+          value,
+          maxLines: 1,
+          overflow: TextOverflow.fade,
+          softWrap: false,
+          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                fontSize: 34,
+                color: const Color(0xFF191C1F),
+              ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          'bpm',
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                color: const Color(0xFF6F7585),
+              ),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          checkedLabel,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: const Color(0xFF6F7585),
+              ),
+        ),
+      ],
     );
   }
 }

@@ -53,7 +53,7 @@ class StepsCard extends ConsumerWidget {
                 ),
                 const Spacer(),
                 Text(
-                  'DAILY GOAL · ${_goalFormat.format(goal).toUpperCase()}',
+                  'DAILY GOAL - ${_goalFormat.format(goal).toUpperCase()}',
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
                         color: Colors.white.withValues(alpha: 0.72),
                         letterSpacing: 1.3,
