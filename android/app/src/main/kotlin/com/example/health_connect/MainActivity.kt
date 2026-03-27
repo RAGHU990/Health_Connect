@@ -48,8 +48,6 @@ class MainActivity : FlutterActivity() {
             ).apply {
                 setPackage("com.android.vending")
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                putExtra("overlay", true)
-                putExtra("callerId", packageName)
             },
             Intent(
                 Intent.ACTION_VIEW,
