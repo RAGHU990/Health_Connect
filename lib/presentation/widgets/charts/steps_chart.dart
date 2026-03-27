@@ -15,6 +15,7 @@ class StepsChart extends ConsumerStatefulWidget {
 }
 
 class _StepsChartState extends ConsumerState<StepsChart> {
+  static const EdgeInsets _plotPadding = EdgeInsets.fromLTRB(10, 10, 10, 12);
   Offset? _highlight;
 
   @override
@@ -56,19 +57,22 @@ class _StepsChartState extends ConsumerState<StepsChart> {
               child: SizedBox(
                 height: height,
                 width: double.infinity,
-                child: hasData
-                    ? CustomPaint(
-                        painter: StepsChartPainter(
-                          points: offsets,
-                          highlight: _highlight,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: hasData
+                      ? CustomPaint(
+                          painter: StepsChartPainter(
+                            points: offsets,
+                            highlight: _highlight,
+                          ),
+                        )
+                      : const _EmptyChartState(
+                          icon: Icons.directions_walk_rounded,
+                          title: 'No step data yet',
+                          message:
+                              'Grant access or enable SimSource in Debug to start the 60-minute graph.',
                         ),
-                      )
-                    : const _EmptyChartState(
-                        icon: Icons.directions_walk_rounded,
-                        title: 'No step data yet',
-                        message:
-                            'Grant access or enable SimSource in Debug to start the 60-minute graph.',
-                      ),
+                ),
               ),
             ),
           ),
@@ -81,6 +85,12 @@ class _StepsChartState extends ConsumerState<StepsChart> {
     if (points.isEmpty) {
       return const <Offset>[];
     }
+    final Rect plotRect = Rect.fromLTWH(
+      _plotPadding.left,
+      _plotPadding.top,
+      (size.width - _plotPadding.horizontal).clamp(1.0, double.infinity),
+      (size.height - _plotPadding.vertical).clamp(1.0, double.infinity),
+    );
     final double minX = points.first.x;
     final double maxX = points.last.x == minX ? minX + 1 : points.last.x;
     double minY = points.map((ChartPoint p) => p.y).reduce(min);
@@ -91,10 +101,14 @@ class _StepsChartState extends ConsumerState<StepsChart> {
     }
 
     return points.map((ChartPoint point) {
-      final double dx = ((point.x - minX) / (maxX - minX)) * size.width;
-      final double dy =
-          size.height - (((point.y - minY) / (maxY - minY)) * size.height);
-      return Offset(dx, dy.clamp(0.0, size.height).toDouble());
+      final double dx =
+          plotRect.left + (((point.x - minX) / (maxX - minX)) * plotRect.width);
+      final double dy = plotRect.bottom -
+          (((point.y - minY) / (maxY - minY)) * plotRect.height);
+      return Offset(
+        dx.clamp(plotRect.left, plotRect.right).toDouble(),
+        dy.clamp(plotRect.top, plotRect.bottom).toDouble(),
+      );
     }).toList();
   }
 

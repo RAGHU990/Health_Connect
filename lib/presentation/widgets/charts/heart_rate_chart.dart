@@ -15,6 +15,8 @@ class HeartRateChart extends ConsumerStatefulWidget {
 }
 
 class _HeartRateChartState extends ConsumerState<HeartRateChart> {
+  static const EdgeInsets _plotPadding = EdgeInsets.fromLTRB(10, 10, 10, 12);
+
   double _scale = 1;
   double _scaleStart = 1;
   double _offsetX = 0;
@@ -107,6 +109,12 @@ class _HeartRateChartState extends ConsumerState<HeartRateChart> {
     if (points.isEmpty) {
       return const <Offset>[];
     }
+    final Rect plotRect = Rect.fromLTWH(
+      _plotPadding.left,
+      _plotPadding.top,
+      (size.width - _plotPadding.horizontal).clamp(1.0, double.infinity),
+      (size.height - _plotPadding.vertical).clamp(1.0, double.infinity),
+    );
     final double minX = points.first.x;
     final double maxX = points.last.x == minX ? minX + 1 : points.last.x;
     double minY = points.map((ChartPoint p) => p.y).reduce(min);
@@ -117,10 +125,14 @@ class _HeartRateChartState extends ConsumerState<HeartRateChart> {
     }
 
     return points.map((ChartPoint point) {
-      final double dx = ((point.x - minX) / (maxX - minX)) * size.width;
-      final double dy =
-          size.height - (((point.y - minY) / (maxY - minY)) * size.height);
-      return Offset(dx, dy.clamp(0.0, size.height).toDouble());
+      final double dx =
+          plotRect.left + (((point.x - minX) / (maxX - minX)) * plotRect.width);
+      final double dy = plotRect.bottom -
+          (((point.y - minY) / (maxY - minY)) * plotRect.height);
+      return Offset(
+        dx.clamp(plotRect.left, plotRect.right).toDouble(),
+        dy.clamp(plotRect.top, plotRect.bottom).toDouble(),
+      );
     }).toList();
   }
 
